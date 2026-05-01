@@ -6,11 +6,15 @@
 	<dict>
 		<key>ios-arm64/EOSSDK.framework/EOSSDK</key>
 		<data>
-		Ce8uxc1eTUeeoyP6KaY98IE22wE=
+		bPS6u0dTrqFNntUnzJdHLE1V4oc=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_IOS.h</key>
 		<data>
-		n9h0GDIwtgrpN4HK9eAXT68N6O0=
+		MUmWwQtpEsq2tdkt+BQ+9IQUFAw=
+		</data>
+		<key>ios-arm64/EOSSDK.framework/Headers/eos_IOS_auth.h</key>
+		<data>
+		Tb7bGETZXRmD8xAIxjMmYoqR6VY=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_IOS_base.h</key>
 		<data>
@@ -30,11 +34,11 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatclient.h</key>
 		<data>
-		PF1Yw1WE8MZZbavUAsTYrFfCqVY=
+		6iuBHy9UW1/0o4Bb7da/wXz89GI=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatclient_types.h</key>
 		<data>
-		CQRT3w++kZxAXSv/t5gP2Cx0jdc=
+		HJtmSLxACiSPz9FJit6qgTgsY5U=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatclient_types_deprecated.inl</key>
 		<data>
@@ -42,23 +46,23 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatcommon_types.h</key>
 		<data>
-		SReH1apZTq5VDXPHzybNnvi3SDI=
+		DZ8WtW/oBQFj7SlbBw4d/DURhOc=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatserver.h</key>
 		<data>
-		BxqAqXyBTrECTslo8DAtMWV86Kw=
+		Ep3IcoU/zbsoKOYWT31IWsB7mNY=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatserver_types.h</key>
 		<data>
-		AC+cjEb38/fMd3Ux/8gx2LcqUyE=
+		AMPZxMuWuYR23FkVfiKM8ta8reE=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_auth.h</key>
 		<data>
-		oRuMMVKucgTgdq899OsDd3NK/EU=
+		n/Lsvju8XInv7eCUP7Ex7tX1naM=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_auth_types.h</key>
 		<data>
-		GOOQ3DRZ1J/beMHKcX6BXiljxlM=
+		j1F2KotbGgTTfJ3eN68yqoi2PsA=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_auth_types_deprecated.inl</key>
 		<data>
@@ -70,31 +74,31 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_common.h</key>
 		<data>
-		S9bFBvZiqrOQ2yJo7H2d+bg2Xdg=
+		3qjPBB7HkyXwSl2kw/ENRhyyvQs=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_connect.h</key>
 		<data>
-		YvDf2tdJVDLMNQdDqSjjG9jYkio=
+		J+nGCud3N2Dd2P5/3CSh4uO13S8=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_connect_types.h</key>
 		<data>
-		GVt6/FpC+ti5OnYk8W0b838HIIU=
+		EsVUlA/1+tPY30JWssi2Z/JTMVw=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_custominvites.h</key>
 		<data>
-		lgmws8wvMO+4AB8x+Hfzpg96aP0=
+		RCJKGVSrlus4ML8lMf7V5GWZvSA=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_custominvites_types.h</key>
 		<data>
-		GPXm7edbcAIPHNpmbuamN9xEHjk=
+		WnGwZ8G30PdNVmNSLHjiFP88POc=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ecom.h</key>
 		<data>
-		1qcoOWnFdGaIQPMrtoleCnY7hg4=
+		y2eZ6+l98pHO4Ylx/iU48H169Vo=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ecom_types.h</key>
 		<data>
-		8KIMah3wbgJNmF0Yg1BHgvfBTbg=
+		382P5Lnz8MrnJFPzo8kWxZJwtuc=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_friends.h</key>
 		<data>
@@ -106,11 +110,11 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_init.h</key>
 		<data>
-		G3XaQ6UanxFjciAlB16Cks3XK8k=
+		eXXdXxjK4c4pf/26p7gXaNV5AQY=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_integratedplatform.h</key>
 		<data>
-		QsK2SXDVArI0CANFXp7Pe4XteBY=
+		/+44RhhYNZTI+9oQwqEDsMEV9R8=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_integratedplatform_types.h</key>
 		<data>
@@ -126,7 +130,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_leaderboards.h</key>
 		<data>
-		2aw2lqQOWi1R7HCxD8Dsz9PF2Rc=
+		N8fmgu+bz4wmMyeQH8QD/UvWgSY=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_leaderboards_types.h</key>
 		<data>
@@ -138,11 +142,11 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_lobby.h</key>
 		<data>
-		568WqQ7Ai0aPP2oXG+CzTvhLuS8=
+		prhvyQVupkOGYRodvZ1rQOFw9QA=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_lobby_types.h</key>
 		<data>
-		EJyTwfCIH6ofa3x6FSjm2VxC1gA=
+		JIPpn5KUWsuVBznQgAiVKSgmiRQ=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_logging.h</key>
 		<data>
@@ -150,7 +154,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_logging_categories.h</key>
 		<data>
-		R/qKP0xP0hyu9JA//WhANsi1Gho=
+		BeNJ3eOdVRxe4/HSfG2qan1/qiw=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_metrics.h</key>
 		<data>
@@ -170,11 +174,11 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_p2p.h</key>
 		<data>
-		UeV8nm9wL8ROm+NixyR35zPJAtw=
+		5PnMLeUS6LPRYIh7/5QYXgHlNPs=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_p2p_types.h</key>
 		<data>
-		G/s1XYoWDgNRmggLJaOVqz1ISTM=
+		/YBDw1LACn7J3XSsI3r3N1ijmkg=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_platform_prereqs.h</key>
 		<data>
@@ -190,7 +194,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_presence.h</key>
 		<data>
-		e7yg/AQzboQ2ORTyhh1BQLVYzn4=
+		QY7TKF8x4z5bBUEF3Nu1GPcS7M4=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_presence_localized_types.h</key>
 		<data>
@@ -198,7 +202,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_presence_types.h</key>
 		<data>
-		cH16HoSEj1otmveD4IM878T3lio=
+		Hz3Zr2AhdQxgkB95A/xFAMOXqqI=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_progressionsnapshot.h</key>
 		<data>
@@ -214,15 +218,15 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_reports_types.h</key>
 		<data>
-		+xBqrjRNxvdF4b2F9KIYFj77B3Q=
+		LgW9DAxDje3iBZuVrcvM4B9Khf4=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_result.h</key>
 		<data>
-		Bl/8vB4C0nr25gW7fzRT02gTmi4=
+		ucLuccHOwv0A1ptubVYIAZuEzNM=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc.h</key>
 		<data>
-		3ucibO5sNwHqaKjcB4Ub5t6sr4g=
+		Xobq5BYaraUM7M9JVUi4Per7AqM=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_admin.h</key>
 		<data>
@@ -230,11 +234,11 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_admin_types.h</key>
 		<data>
-		Ek/IeMEVWa/up19c23yH23J7x+I=
+		Jw5veQkbTHNnoRgeO0FR2byNpXo=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_audio.h</key>
 		<data>
-		4g5p7ZFtIbTsEOj31lXvZpvmao0=
+		fgAHVq6/DiIY5kRWQWv/Caw2Qps=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_audio_types.h</key>
 		<data>
@@ -254,7 +258,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_types.h</key>
 		<data>
-		ai5RDr9idsu8fzCllQO3K0IQCSk=
+		rQ7Kjk0UrVxqQqRBIFTG07M8dEM=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sanctions.h</key>
 		<data>
@@ -266,7 +270,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sdk.h</key>
 		<data>
-		B08N5BmhFnDoQqPfMOQV20Dxw0U=
+		mefOPPCzdwdovb/t5g6TCdg1yTs=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sessions.h</key>
 		<data>
@@ -294,11 +298,11 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_types.h</key>
 		<data>
-		8TPS8XKcxOwk1ykg6CA4INqUOGA=
+		4O4O4P9gdGUeyJ2FUomHyFYUfBc=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui.h</key>
 		<data>
-		3Lad3Ic4BizrD8I0ociXV8esot8=
+		/eaSBGb6v+19WicpOjTkSggdVOU=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui_buttons.h</key>
 		<data>
@@ -306,15 +310,15 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui_keys.h</key>
 		<data>
-		FsbNm+HKn/8CjhFwUuKx2Px0Rn4=
+		gkyvrZWgzxl0P6VSn01d35ZI/Os=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui_types.h</key>
 		<data>
-		nNeZnhodaBVRxVghMN/as3l1f6Y=
+		fQFOKyrhio37cbJKDvJaqsRsSK8=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_umbrella.h</key>
 		<data>
-		IbkIL2/ekaUwx1704yyvXPSToc8=
+		ic/8gBwlx/Cll5+1Xg9qH521m5E=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_userinfo.h</key>
 		<data>
@@ -326,7 +330,7 @@
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_version.h</key>
 		<data>
-		Pn46YyxpkMARcwJeUql45huI+2Y=
+		y4mcEpTmjy6QEAeM6oWeOylVOqE=
 		</data>
 		<key>ios-arm64/EOSSDK.framework/Info.plist</key>
 		<data>
@@ -345,32 +349,27 @@
 	<dict>
 		<key>ios-arm64/EOSSDK.framework/EOSSDK</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Ce8uxc1eTUeeoyP6KaY98IE22wE=
-			</data>
 			<key>hash2</key>
 			<data>
-			HjV0OvNqBBND4Zsf43ojmIBjVKLzCJ6LiR7w0HzJHKw=
+			e7/d4pYA+TlBQ7/8lQVrndAXV3Sg/1EcyLfKdwH5pyY=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_IOS.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			n9h0GDIwtgrpN4HK9eAXT68N6O0=
-			</data>
 			<key>hash2</key>
 			<data>
-			NAdG05xgKvO1LZASVf36AOT20f+0JKcl1aPPEsdAY/E=
+			wQ5uYIZUsbXXl2R/UEAMGKGrHJVtkDOgmy+43MxzOiY=
+			</data>
+		</dict>
+		<key>ios-arm64/EOSSDK.framework/Headers/eos_IOS_auth.h</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			v/x+66TRFmoVk4M04tJ4R+Ja4v8IL4tIKWXGl6R0EH0=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_IOS_base.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			buNkGa8dVaZnpciPXv/iMPiSggc=
-			</data>
 			<key>hash2</key>
 			<data>
 			RKOSgXv/idHhEa2Q/iFPffwWcHeVhXID47HaLnbPDoU=
@@ -378,10 +377,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_achievements.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			8UIfnmVYG+NUAnABJg4Xn8PgLnY=
-			</data>
 			<key>hash2</key>
 			<data>
 			sy7ZJ9l63sx4fPJg3HiTFfMDs29ldZB/fRiznpOPoZY=
@@ -389,10 +384,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_achievements_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			hPSMTA13ME3CJFVE/P3m9/rCFtI=
-			</data>
 			<key>hash2</key>
 			<data>
 			/dsalcJv7G+EcA3frXzmEqpZFmFqrq/cnH7NL/H3B38=
@@ -400,10 +391,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_achievements_types_deprecated.inl</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			FlMt4J3xReBVgXI6p9DVfQGlA/I=
-			</data>
 			<key>hash2</key>
 			<data>
 			ZZJHxohYXlCzvKu7PvJMDQ2isXpZbihxwW+FCfqDigI=
@@ -411,32 +398,20 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatclient.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			PF1Yw1WE8MZZbavUAsTYrFfCqVY=
-			</data>
 			<key>hash2</key>
 			<data>
-			TPvB3JmBdVGM5uB0e7ZRXlAdamV4noVDYpJmLuqeyyo=
+			Jtsgo3hxiM4lmj29/i8YqR9W1jEkViLqnmMgqKcSILk=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatclient_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			CQRT3w++kZxAXSv/t5gP2Cx0jdc=
-			</data>
 			<key>hash2</key>
 			<data>
-			Tz7Y6NA4tiNtvmP+KKCaBAb4sS3Y3/nArTQOGpVr71k=
+			GhjEaVIyT6w6By84MVX/bgKDZYQeToHunx+667D56sA=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatclient_types_deprecated.inl</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			kuxU3PGdvolz//JbboOXbplNOkA=
-			</data>
 			<key>hash2</key>
 			<data>
 			M8hmp+K5K215ZWcz/EFG4G9jozmbJXXZXWQsRVp5Cu8=
@@ -444,65 +419,41 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatcommon_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			SReH1apZTq5VDXPHzybNnvi3SDI=
-			</data>
 			<key>hash2</key>
 			<data>
-			3Kn/YQ/eaMFHcJl7FpXrrHHmEf37MYBjVFkCW3Gnwgs=
+			1aJWaQvo3Amovqvt38olTZTACThwo/lrtu3AWG8dmFs=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatserver.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			BxqAqXyBTrECTslo8DAtMWV86Kw=
-			</data>
 			<key>hash2</key>
 			<data>
-			AmMffU+m1ZkSrJ6pVbWB+J6109iTqRm8rEZ8iIQ98GY=
+			XUCeIw8zyY5EoorXXIShDnERTKJcg93uH5yb9oSC+h4=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_anticheatserver_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			AC+cjEb38/fMd3Ux/8gx2LcqUyE=
-			</data>
 			<key>hash2</key>
 			<data>
-			xjfDH4Ts861xFwuWocQjS+wUNVxc1CbSVaul22FYuSo=
+			Q3GAuCHpR9XATv8RSAHAXhBCe+FZMZFKn8XoP1tNnwU=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_auth.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			oRuMMVKucgTgdq899OsDd3NK/EU=
-			</data>
 			<key>hash2</key>
 			<data>
-			Gi9tjO7Ix7Qkm+GbOUz2QDm3g9ClYoL4xD3OmYQhLVc=
+			nsl1FuC/Vtprw9nUNwyPj2gQDI2eHdzRDCbSREPaF8c=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_auth_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			GOOQ3DRZ1J/beMHKcX6BXiljxlM=
-			</data>
 			<key>hash2</key>
 			<data>
-			of9Wn4ENR0z4l16vJFLKXMdtXJGfOKgkiRuYqu7Py7w=
+			k3OW/ghHEtzAGMNP3oBjXd5cc4n49iLn01djQAYOoyY=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_auth_types_deprecated.inl</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			/gDbQD04aHlk2y7a5pe37zmyaDI=
-			</data>
 			<key>hash2</key>
 			<data>
 			rcU7h3ZihDddbwP/A1KhLBFOamIG+GVTGkZYJKSP9TA=
@@ -510,10 +461,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_base.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			vg3Um78Xz72kRbnNE9Kkh58FZzI=
-			</data>
 			<key>hash2</key>
 			<data>
 			vZhpZqcMNvyNjpF4TgS2WYpHyXbn7/sWmiPIH865H9U=
@@ -521,87 +468,55 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_common.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			S9bFBvZiqrOQ2yJo7H2d+bg2Xdg=
-			</data>
 			<key>hash2</key>
 			<data>
-			tqzUzEyhCpcf06Inx+NJLLtbL/DE/7bdii+u0hZimwg=
+			5ul+l1QPdsm7iZpzoLpwbJGPqaqLwrmh3LEKy9oYaXE=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_connect.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			YvDf2tdJVDLMNQdDqSjjG9jYkio=
-			</data>
 			<key>hash2</key>
 			<data>
-			98OI7uaD+eez7ur9S/mM0qnIqee/0dgkcHegLY6RVgo=
+			L4CYsFYnItpRHrz1QUopjMCJFBYFSLaS9wUcpE2IS3Y=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_connect_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			GVt6/FpC+ti5OnYk8W0b838HIIU=
-			</data>
 			<key>hash2</key>
 			<data>
-			INueLBSCs6qdmA78msHx5Yxgcl8FGUefR5HX88ZuROE=
+			WV7/DtYPkSyojlPo8Z7LeaEttgNa2mrrwO8d7mhrEZE=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_custominvites.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			lgmws8wvMO+4AB8x+Hfzpg96aP0=
-			</data>
 			<key>hash2</key>
 			<data>
-			ZSYWeuKht/taXPoMPwy0cacL4jHqX0mF1OBwamO3KMc=
+			HSLidfIUNCMEyr+5A+pYzmOc16R+e5XVzeoGtk3cNWs=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_custominvites_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			GPXm7edbcAIPHNpmbuamN9xEHjk=
-			</data>
 			<key>hash2</key>
 			<data>
-			uHxFMs+s26R9KXvr3GYBUOiabnehOo8d7GIFBK3zJHw=
+			ImPF91OWqVjM8+3s66sd/1+obmq5p86p/bsBTtVMaW4=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ecom.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			1qcoOWnFdGaIQPMrtoleCnY7hg4=
-			</data>
 			<key>hash2</key>
 			<data>
-			09ZayWe0Z7J2gbStDJHXMlzzHXi+Au5EW/kWRCpS7Cc=
+			sY5lBMga22YqNoEHtXKhD21UUE1GDBKAOMVEg27hSNU=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ecom_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			8KIMah3wbgJNmF0Yg1BHgvfBTbg=
-			</data>
 			<key>hash2</key>
 			<data>
-			RGaftBnrnO2Y3yKup8hgISjQLuKsvQ8j7n3SMd3kh3Y=
+			5w3yRHkbph242rkXEJhHDCCYKkj9By2lPaYw+gaTX1Y=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_friends.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			8kq61ezTXj9DjTGrf3WtxYW3VO4=
-			</data>
 			<key>hash2</key>
 			<data>
 			FSwQQhey14YJAiwFY1b5nxv4BwHKkToz3dPkIix7mKk=
@@ -609,10 +524,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_friends_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			bKKuyz+7O8IiHaHapGPY1BsILBU=
-			</data>
 			<key>hash2</key>
 			<data>
 			IVuppNGcqNaoPDRilbDfrGuBKisywyivZTYLoVikMRE=
@@ -620,32 +531,20 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_init.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			G3XaQ6UanxFjciAlB16Cks3XK8k=
-			</data>
 			<key>hash2</key>
 			<data>
-			MpXeIpD1LNpFasWqpH0qsFI6Qv3/5njBEmgE4mPuF8g=
+			W4T8aS45CPUyGYm3soDKWq0c9k8bEVqQN5qVcFRFp/M=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_integratedplatform.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			QsK2SXDVArI0CANFXp7Pe4XteBY=
-			</data>
 			<key>hash2</key>
 			<data>
-			lTjeLa6NV/OWjqslRW0UL5uA4LnaoZRInaUr5dMecAA=
+			EafTql4lajtbuE29sPExBrLqwU1cZ1bV+Snb2yrtzvk=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_integratedplatform_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			dzwAWlLaL4+wmX4sE6KTozTn4Sk=
-			</data>
 			<key>hash2</key>
 			<data>
 			UQHdBRNxvtgX72SJgcM4gQ+SwiNMiP3FLJJao41FUO4=
@@ -653,10 +552,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_kws.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			wlj7nEm/SaJXeNLzJfV6dlBeLTQ=
-			</data>
 			<key>hash2</key>
 			<data>
 			XrYi7yLDmwMKMUsLDSpLPJeABVChGc32KYmIgv+Na6M=
@@ -664,10 +559,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_kws_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Mk7u3gUXZKyAlJPxP8Mu3thmiyQ=
-			</data>
 			<key>hash2</key>
 			<data>
 			FkX1je4o4knt4v6TLn7iS0EaOG9MN3hFWJIcPzNfO0I=
@@ -675,21 +566,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_leaderboards.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			2aw2lqQOWi1R7HCxD8Dsz9PF2Rc=
-			</data>
 			<key>hash2</key>
 			<data>
-			r5+PbZmTHchR5udIglElMYC7BccKSpn8ikXP1BW/e/s=
+			JPb0qyEWpwb0nfskdYjn5UlttuAhkbvlABCiGDkA0A8=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_leaderboards_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			siTUpckwRiJzaV9LMoEJTip101Q=
-			</data>
 			<key>hash2</key>
 			<data>
 			WwiWw4Hu6Sdc4it8I7yJdRkMI4/KxZZs5bwf1WkAujg=
@@ -697,10 +580,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_leaderboards_types_deprecated.inl</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			aKNIHi9o+u0G3sOuliyWhMQJmXQ=
-			</data>
 			<key>hash2</key>
 			<data>
 			XEWRZsGRbFrsLuQ75MdtJvM/XQieLarkOG0m4o4JQRc=
@@ -708,32 +587,20 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_lobby.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			568WqQ7Ai0aPP2oXG+CzTvhLuS8=
-			</data>
 			<key>hash2</key>
 			<data>
-			qQT7ARWt/bK2BVtHl5feGcXYCRjb5vi1t43TfHHRWYU=
+			ru2/l9xv2BzyUK4MquYhD1ZhKg3Zf/5bAdlpsjKlsck=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_lobby_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			EJyTwfCIH6ofa3x6FSjm2VxC1gA=
-			</data>
 			<key>hash2</key>
 			<data>
-			vQbMTWanP3wTiRN7uVtaiY9KULKT6FmudjqDICtWzoo=
+			V5xcn4dNgoB2m2EM8DNZFe0Iz338Ug400HTyt7IhLjk=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_logging.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			svPtT9wRJu9JDDzwOiaCXIdhiD0=
-			</data>
 			<key>hash2</key>
 			<data>
 			3eOV2eOx6m/9w50P9EMz5UQfvfirVBkU7P/Pw4xeT6Q=
@@ -741,21 +608,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_logging_categories.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			R/qKP0xP0hyu9JA//WhANsi1Gho=
-			</data>
 			<key>hash2</key>
 			<data>
-			k+o18dHyaH0UdRmm1IjkY1EHNVjvveHaAc3pIL8LgfE=
+			gPtPzPyb5u4WLRQhJLiP4DOSKtfGNmJcOseRfmBLKzw=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_metrics.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			ZbeH2T9Pq7DIagoQLGx2VSolX8E=
-			</data>
 			<key>hash2</key>
 			<data>
 			I6b6jmgweLE1B8P67kHSBIPdEomlWDOvc5pQ3JEKJqg=
@@ -763,10 +622,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_metrics_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			VB701muQbZN58oTTYfwujOzcw5w=
-			</data>
 			<key>hash2</key>
 			<data>
 			qoy3cWRdVaPTDfpHYX4LpNWvADlopMf00EPD28iHTMU=
@@ -774,10 +629,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_mods.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			2XzWhuECt0RCJCgTGu8PzsfVJ5U=
-			</data>
 			<key>hash2</key>
 			<data>
 			mwJofxIf9byk0JUR+pUzv+Wyd7v/PyS60NVKZkQUr4w=
@@ -785,10 +636,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_mods_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			sofZW1cqtIYZ+64qllK45QUKIwE=
-			</data>
 			<key>hash2</key>
 			<data>
 			Ix2WyPRZKSRPspI5Nz95ajEb1IM/ckNxymJets8tNP8=
@@ -796,32 +643,20 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_p2p.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			UeV8nm9wL8ROm+NixyR35zPJAtw=
-			</data>
 			<key>hash2</key>
 			<data>
-			UfOPSZvQ/DjKXsSS3ygkVlCcELSM6fbx0s9ew6BqwDA=
+			ocpoOJ0jnzxOgSSKJZtJ0+KbpFkiKqOP2uOjaleMyIE=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_p2p_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			G/s1XYoWDgNRmggLJaOVqz1ISTM=
-			</data>
 			<key>hash2</key>
 			<data>
-			niiJo3Fv56Lt/X+6GgT+QVL0DPKdW18e8QjqByWymh8=
+			clBLa80rRpr7+gf+oMOLOyU52f/d6un2D/6GaKzHYas=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_platform_prereqs.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			DvqYLyy4Woit3ax2eQ+n1TVkyaQ=
-			</data>
 			<key>hash2</key>
 			<data>
 			hacR1vRs/SVyFexHZRl0/g8NFBQcCcDODjkz5QYIXOM=
@@ -829,10 +664,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_playerdatastorage.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			1KYKjbH3Nh0m8cqTztRnDRM84o8=
-			</data>
 			<key>hash2</key>
 			<data>
 			FVWotwCsrNQiGOJuJYTLal2ydtjYrjHh928ukFcesqE=
@@ -840,10 +671,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_playerdatastorage_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			hTd9iL6v9PN86NkQ3AvWVkpsF08=
-			</data>
 			<key>hash2</key>
 			<data>
 			FMFifCC3jckibPzKKNeWC0G0/ShB2hesDF3fRyXJZ80=
@@ -851,21 +678,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_presence.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			e7yg/AQzboQ2ORTyhh1BQLVYzn4=
-			</data>
 			<key>hash2</key>
 			<data>
-			Zn+YlJq5olRjJr8tmRRxN/rpP6jV1PNk6Yj0BnSnPVI=
+			h/IJNFyIE2YbXOYXLUcZc/R+IsjpUQstiqUrGVYVYkg=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_presence_localized_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			nNZ2hKmYtmUpFtgF1FvegokuEbs=
-			</data>
 			<key>hash2</key>
 			<data>
 			P0uiqVVPDerYfNp46DHQRv4gW8rYHphfrzIZ51SXXRU=
@@ -873,21 +692,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_presence_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			cH16HoSEj1otmveD4IM878T3lio=
-			</data>
 			<key>hash2</key>
 			<data>
-			evBm4pKPmdmukiaXGVmrCJvHVhSaoS1iyinoPo5fqnw=
+			a2bkTXGHRCCtXtExqoMZvIx+fzWMnFTps0BLt7/SRrM=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_progressionsnapshot.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			+ezQ9Lt7RljDar4ViwJFmYkm0dQ=
-			</data>
 			<key>hash2</key>
 			<data>
 			eGNdRrpKKK+E0dRtWem1ofxWPomUlxWKOZMcAR58y/Y=
@@ -895,10 +706,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_progressionsnapshot_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			XrekjifXybE0H1GFywIrW4bqBPQ=
-			</data>
 			<key>hash2</key>
 			<data>
 			0T4HAWeLM6GH3Y4oaqrPjlGHGOGm+33dL8XHCpMXomo=
@@ -906,10 +713,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_reports.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			1GaOM9S2d2VaPC1OFVUWPn7fL3E=
-			</data>
 			<key>hash2</key>
 			<data>
 			tWF77+zDdl0edbdM9FVs0EQ68NpClRJpos6YFbqXucI=
@@ -917,43 +720,27 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_reports_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			+xBqrjRNxvdF4b2F9KIYFj77B3Q=
-			</data>
 			<key>hash2</key>
 			<data>
-			Fv6glmhdI3rkCBZqRABYOdXTvCa/N3pm2sOy4jmS3s8=
+			5IgRXxfkaZGg5UIpMRh1jZMC73YuiNWroI9BpLJrn9Y=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_result.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Bl/8vB4C0nr25gW7fzRT02gTmi4=
-			</data>
 			<key>hash2</key>
 			<data>
-			nJehaTozKD6rVdVQPOGyi9WamZ4WJNGsWbJXnQsesWM=
+			JD9ubKJDMtJ7txjulH4WiMsyV4AZiDVXgC3rghVFeuA=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			3ucibO5sNwHqaKjcB4Ub5t6sr4g=
-			</data>
 			<key>hash2</key>
 			<data>
-			oKuEX7/84BHb+1xYeQ+WBa62r0S2ml7HxjQouP3wFVY=
+			JFR5gngECEA2E/RRS+UpHCJslGB/GZPKHh8GlpX/5/8=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_admin.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			a2y8sy50YH4Hy9ZvSnefcxCdGSA=
-			</data>
 			<key>hash2</key>
 			<data>
 			ibmC40nvOQa0AKlt3pEAQs00f9muu/MzFB6JOBtF5Ms=
@@ -961,32 +748,20 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_admin_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Ek/IeMEVWa/up19c23yH23J7x+I=
-			</data>
 			<key>hash2</key>
 			<data>
-			O9+vVJpOhu00r1dRaTJL/kHF8LB6iIl2WuoUvD6XQVA=
+			C/MvpQSUpwqOVBaBOB7IJnnt/I4HpviekujNLVUXnHA=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_audio.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			4g5p7ZFtIbTsEOj31lXvZpvmao0=
-			</data>
 			<key>hash2</key>
 			<data>
-			820mo2jaqzZAPIkjYRt8Lj7H5V/R1LIROAjj1cA8cyo=
+			dBLvgbXNDXScLh+tLUyfT5B5N3y7o1t2+SWfkDQ/TDU=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_audio_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			kYxbItQJl6jRsska9/sjKzYUi98=
-			</data>
 			<key>hash2</key>
 			<data>
 			cAmUwtqCit2WfaEpwwBbccde6i9iJM3FsGhPcHM3Qh4=
@@ -994,10 +769,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_audio_types_deprecated.inl</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Ws7kNQZtADwRyMoars14OQdqPro=
-			</data>
 			<key>hash2</key>
 			<data>
 			cgLC7j3f7zF0RaErb/+fS+fu0Vj6bQzJAMAtR/YT3Zo=
@@ -1005,10 +776,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_data.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Hz+m965yQqW6miogCfsjAliinFo=
-			</data>
 			<key>hash2</key>
 			<data>
 			I9e9eIweTSdArBHYwzLzg6Ty/HtNaIsdCXRIyWxvLq0=
@@ -1016,10 +783,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_data_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			rGP9IEXTtFh1BkqtuqVtCyXkDLU=
-			</data>
 			<key>hash2</key>
 			<data>
 			s27ZukcPATiY7F25Hv3WTH1U0nfy1OQD/VcaQYpM6Q0=
@@ -1027,21 +790,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_rtc_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			ai5RDr9idsu8fzCllQO3K0IQCSk=
-			</data>
 			<key>hash2</key>
 			<data>
-			orqLk18ILQOTEmKfI6GOFsb47Y+1xJDFDnGHj/dcToY=
+			oAIMSBrY0GRbd5w9b8Y6MdZRnGXXn6fnQud8ODjeEu8=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sanctions.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			ksRy0ueRpugUpxc+rRZPdANoxk0=
-			</data>
 			<key>hash2</key>
 			<data>
 			u+72YLKIKrikHjVYPKN6SKlg707mDg6uU/iu05HHr70=
@@ -1049,10 +804,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sanctions_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			BJxVoMJRF8x0B7qfvVZbpmda5Mg=
-			</data>
 			<key>hash2</key>
 			<data>
 			JhUMTBR4wLou/zquLEVIXlyFKlAtj5XnIlWTZw4B60c=
@@ -1060,21 +811,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sdk.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			B08N5BmhFnDoQqPfMOQV20Dxw0U=
-			</data>
 			<key>hash2</key>
 			<data>
-			wbpE4b5rH5TwHqFjrUIIKdKYWZ5LabhDmS1ybMUHxJ4=
+			KJ8PnkQRfuNVV5z7Ll2k0NLtUJR88Nhn4U5ZjkkjU7Y=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sessions.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			kGbIXNWND35XCANjDzUUGBxNvTA=
-			</data>
 			<key>hash2</key>
 			<data>
 			a0wdH/5yr39lh2lMhqTSJMSHXKhtCuvHAe46P8u0kbA=
@@ -1082,10 +825,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_sessions_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			20j13Q+WT3cx7yv1nzspON98HGw=
-			</data>
 			<key>hash2</key>
 			<data>
 			nGnylgfsktj9ubRa4TVpJDGF8bjdAgHmGp4uTjmHjrk=
@@ -1093,10 +832,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_stats.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			9ZfsYa0Ge8Vn8WmgTAK24jjlQ/s=
-			</data>
 			<key>hash2</key>
 			<data>
 			Cy2v8zbNmPbpf3Qjhh5WVyZ/bfD7Cd60BbS+LT8svuc=
@@ -1104,10 +839,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_stats_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			hgG0sKOvG3kC6uiZi56Ncqq1eVA=
-			</data>
 			<key>hash2</key>
 			<data>
 			Ty1Z0NgCDQ8nCb8+m2ErAVVr6V9g0juSOoJyyQmAUIQ=
@@ -1115,10 +846,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_titlestorage.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			wQckwfKkBUWwm/keF4emOKXUGfg=
-			</data>
 			<key>hash2</key>
 			<data>
 			4ucu4gBJM5r9mrM2Ct8moguBvNdiYlQ+JaOp8v/RVyo=
@@ -1126,10 +853,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_titlestorage_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			SxLs/hoqqW76+c0njAGp+gNcrvw=
-			</data>
 			<key>hash2</key>
 			<data>
 			s6W9X2YC1fwvy89PAwdciLBZSpSsGTgMpHvHY9CayBM=
@@ -1137,32 +860,20 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			8TPS8XKcxOwk1ykg6CA4INqUOGA=
-			</data>
 			<key>hash2</key>
 			<data>
-			VZ6UGGc3pNAxhl74wB2CZWhvqu/RTK3Fy+MLSWvKric=
+			UgwYVpzodF5flnIcIhr6B7T+PjWL7l+nJk+KSnimv1Q=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			3Lad3Ic4BizrD8I0ociXV8esot8=
-			</data>
 			<key>hash2</key>
 			<data>
-			8r/xEZdfkK/NXziga69Sz6KerPfWRJg1P8C/ETzcDNA=
+			5cH0jn9fitWNCkxGSIiUIIZ7oNrmmuuL1/bQ47mSL4o=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui_buttons.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			T5wa4QOW3fa7N5G+2DAEva+l+H4=
-			</data>
 			<key>hash2</key>
 			<data>
 			5w38+ab/WzpHrtFbXxwVJimNl56LtSjpsob32G6GsWs=
@@ -1170,43 +881,27 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui_keys.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			FsbNm+HKn/8CjhFwUuKx2Px0Rn4=
-			</data>
 			<key>hash2</key>
 			<data>
-			AtTgCStA9g7YKrKpNEjYlBq08UZW8crwvhowmwuVZBo=
+			pRK7833haXPxxI0JxuYfCoa++dVbD+4WMyV9zfW09hg=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_ui_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			nNeZnhodaBVRxVghMN/as3l1f6Y=
-			</data>
 			<key>hash2</key>
 			<data>
-			bEf7RedhnR94mrsGyLniDUC5J3z94qlVuyv4/oopDwo=
+			yowZtn1QnieMs/ysOZ3pXs+Lk4toOamN49AegSxToqw=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_umbrella.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			IbkIL2/ekaUwx1704yyvXPSToc8=
-			</data>
 			<key>hash2</key>
 			<data>
-			LEJVvBKkV+STG9fyJRRcK0hc9SZwv5ZggbZM1zm75AA=
+			x0rMQdaLU5dfEqTw8fvHgbdcbQEs9Ha2yxKHw7Dp1Qc=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_userinfo.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Sf3iuqTRRg2gMvhuCDcowy365+c=
-			</data>
 			<key>hash2</key>
 			<data>
 			s2khYDOruZTAk4Zg/DAeGQy8oQiCfwB3O5RqzpOUY+M=
@@ -1214,10 +909,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_userinfo_types.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			u2l0aoekI+23kfA0Y48ZCF6eV00=
-			</data>
 			<key>hash2</key>
 			<data>
 			VgoqeyfjSaUT0X4pq8qKnmJpvXPUz2DkuNeEcEK/xOg=
@@ -1225,21 +916,13 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Headers/eos_version.h</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			Pn46YyxpkMARcwJeUql45huI+2Y=
-			</data>
 			<key>hash2</key>
 			<data>
-			UiIaPmPwYTyRCnPmyK3uy38W1kxPTfh/tnJ3Q4wrGXQ=
+			pbuSaPle65qo0hljtB/jURH6ziR5AFrdjZOJTgFk/jY=
 			</data>
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Info.plist</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			ovENT/49GeVhPB/AON16lPSQBCA=
-			</data>
 			<key>hash2</key>
 			<data>
 			ueDlS+zIvW3UjZqMBqIWR/hK4t1JQsUnbll7pbJWec4=
@@ -1247,10 +930,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/Modules/module.modulemap</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			sNFL6pX7Tdue3S4ZUKnP7LhBOdU=
-			</data>
 			<key>hash2</key>
 			<data>
 			0XDnX+ipIxIJkmU2HB8OCmV8PwLlZA0FaNDb4NAwcWo=
@@ -1258,10 +937,6 @@
 		</dict>
 		<key>ios-arm64/EOSSDK.framework/PrivacyInfo.xcprivacy</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			FEFoqfS1Res6TN9Fn/U3BBx4L/o=
-			</data>
 			<key>hash2</key>
 			<data>
 			MUeik5OMZTZklBOGcTE+M/rfo7bKESg20v1yPU6lZBM=

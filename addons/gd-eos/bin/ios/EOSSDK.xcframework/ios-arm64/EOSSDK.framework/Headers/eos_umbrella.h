@@ -1,5 +1,6 @@
 #pragma once
 #include <EOSSDK/eos_IOS.h>
+#include <EOSSDK/eos_IOS_auth.h>
 #include <EOSSDK/eos_IOS_base.h>
 #include <EOSSDK/eos_achievements.h>
 #include <EOSSDK/eos_achievements_types.h>

@@ -33,9 +33,9 @@ This project is cost a lot of time and effort, if it can help you, please [buy m
 > - EOS-SDK-27379709-v1.16.1
 > - EOS-SDK-Android-27379709-v1.16.1
 
-## How to start
+## How To Start
 
-**Video Tutorial: https://youtu.be/7CHBd7MAiu0** (pull this repo, get EOS SDK, compile, run the demo project.)
+**Video Tutorial: <https://youtu.be/7CHBd7MAiu0>** (pull this repo, get EOS SDK, compile, run the demo project.)
 
 1. Get `GD-EOS` plugin:
    - Download pre-compiled plugin from release page.
@@ -99,9 +99,9 @@ This project is cost a lot of time and effort, if it can help you, please [buy m
 
 4. Now, you can use all functions of EOS, please refer [Epic Online Services' document](https://dev.epicgames.com/docs) for more details.
 
-## How to run `demo`
+## How To Run `Demo`
 
-**Video Tutorial: https://youtu.be/7CHBd7MAiu0** (pull this repo, get EOS SDK, compile, run the demo project.)
+**Video Tutorial: <https://youtu.be/7CHBd7MAiu0>** (pull this repo, get EOS SDK, compile, run the demo project.)
 
 1. Enable required features for you product in developer portal. For convenience, you can enable all features of your client policy, or use the redefine policy "Peer2Peer".
 2. Set your product parameters to the root node of "main.tscn" scene.
@@ -120,11 +120,11 @@ This project is cost a lot of time and effort, if it can help you, please [buy m
 5. After login, user "Create" button to create a lobby in one instance, then click "Refresh" button to get lobby list, select a lobby and join it by "Join" button.
 6. Now, the two instances should be able to play together.
 
-## How to compile
+## How To Compile
 
-**Video Tutorial: https://youtu.be/7CHBd7MAiu0** (pull this repo, get EOS SDK, compile, run the demo project.)
+**Video Tutorial: <https://youtu.be/7CHBd7MAiu0>** (pull this repo, get EOS SDK, compile, run the demo project.)
 
-1. Clone this repo with submodule (godot-cpp).
+1. Clone this repo with submodules (including thirdparty/godot-cpp).
 2. Download EOS C SDK from Epic Developer Portal, and place is at "thirdparty/eos-sdk". (Because I have not right to redistribute it).
 3. [Setup your enviroment](https://docs.godotengine.org/en/latest/contributing/development/compiling/index.html#building-for-target-platforms). In orther words, you need `python3.9(or later version)`, `scons`, and an appropriate c++ compiler. Additionally, you need ndk to compile for android.
 4. Navigate to this project root, and run commands below:
@@ -140,6 +140,20 @@ This project is cost a lot of time and effort, if it can help you, please [buy m
             scons platform=windows target=template_release
         ```
 
+    - Optional: generate typed callback overloads that accept lambdas or function pointers directly:
+
+        ``` shell
+            scons platform=windows target=template_release generate_typed_callable_bindings=yes
+        ```
+
+        This is **off by default**. When enabled, methods taking a `Callable` also accept callable objects:
+
+        ``` cpp
+        auth->auth_login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
+        ```
+
+        Such overloads do not emit signals, and their method bodies are inlined into the generated headers.
+
     More detail of compile commands, please refer to godot-cpp's compile system.
     **If you change the output library name by using compile options, please modify "demo/addons/gd-eos/gdeos.gdextension" to fit your library name.**
 5. Last, you can get the compiled addon which is located at "demo/addons/gd-eos/".
@@ -150,10 +164,11 @@ Additionally, if you compile with godot-cpp 4.3(or later version) and use Godot 
 ``` shell
 Godot_v4.3-stable_win64.exe --path demo --doctool .. --gdextension-docs
 ```
+
 You should replace "Godot_v4.3-stable_win64.exe" to your Godot editor's executable file.
 
-7. Compile again like **step 4**.
-8. Now，you can refer classes' document of this plugin in Godot editor help like native Godot classes.
+1. Compile again like **step 4**.
+2. Now，you can refer classes' document of this plugin in Godot editor help like native Godot classes.
 
 **NOTE**: the generated documents is extracted and modified procedurally from the source EOS-SDK, so **it may not be accurate, just for reference**.
 
@@ -167,7 +182,7 @@ To use this version, you must use`EOSConnect.login()` to set an `EOSProductUserI
 
 By the way, you can use `EOSProductUserId.get_local()` and `EOSEpicAccountId.get_local()` to get current local user id, **but don't manually release the return value of these APIs!!**.
 
-## **Known issues**
+## **Known Issues**
 
 1. If you want to use overlay (only available for Windows), pay attention to the settings of the renderer.
 2. About Android exporting, if you use precompiled binary library, you need to download `EOS-SDK-Android-32303053-v1.16.3`(pay attention to the version) from epic developer portal for getting "aar" file (again, I have not right to dispatch SDK).
@@ -175,9 +190,28 @@ By the way, you can use `EOSProductUserId.get_local()` and `EOSEpicAccountId.get
 4. It is not recommended to use `1.16.1` or previous version, because `1.16.2` fixed many bugs.
 5. Only the first user who use `EOSConnect` interface to login can use `EOSMultiplayerPeer` and `EOSMultiplayerMediator` (the EOS SDK allow multiple users to login in one process. You can see many APIs determine user by passing a `local_user_id` argument).
 
-## Exporting for Android
+## Exporting For Android
 
-**Video Tutorial：https://youtu.be/Sh08JCT1lhg** (Exporting for Android)
+### Automatic Configuration (GD-EOS Export Plugin)
+
+If you use the precompiled plugin (or build it yourself), GD-EOS ships an `EditorExportPlugin` (`EOSAndroidExportPlugin`) that automates the Android export steps described below. This is the default and recommended way to export for Android. You only need to:
+
+1. Provide your EOS ClientId in **one** of the following ways (checked in this order):
+   - **Option A — `res://.env` file (recommended for local development):** In the editor, open the `Project` menu → `GD-EOS: generate "res://.env"`. This creates a `res://.env` file at your project root. Fill in at least `CLIENT_ID` with your Epic Product ClientId. (**Please exclude `.env` file by `.gitignore` in version control to avoid leaking your credentials except if your private is repo.)
+   - **Option B — System environment variable (recommended for CI/CD):** Set `EOS_CLIENT_ID` (or `CLIENT_ID`) in your system environment. This takes precedence only when `res://.env` does not provide a `CLIENT_ID`.
+2. Install the Android build template as usual (`Project` → `Install Android Build Template`).
+3. Export for Android normally. The plugin will, during export:
+   - Inject the EOS `aar` dependency (`eossdk-StaticSTDC-release.aar`, bundled inside the addon at `addons/gd-eos/bin/android/`) as an `implementation files(...)` dependency, so you no longer need to copy the aar yourself.
+   - Add the required Gradle dependencies (`androidx.appcompat`, `androidx.constraintlayout`, `androidx.security:security-crypto`, `androidx.browser:browser`, and `androidx.webkit:webkit` for Java 8 desugaring).
+   - Inject the `eos_login_protocol_scheme` string resource (`eos.<your-client-id-lowercased>`) into `res://android/build/res/values/strings.xml`, which the EOS Android SDK needs for the login callback.
+
+If neither `res://.env` nor the system environment provides a ClientId, the export will print an error reminding you to set it; the build will otherwise proceed but login may fail.
+
+### Manual Configuration (For Reference)
+
+The following manual steps are kept only for reference, or for setups that do not use the GD-EOS export plugin. If you use the plugin (the default), you do not need to follow them.
+
+**Video Tutorial：<https://youtu.be/Sh08JCT1lhg>** (Exporting for Android)
 
 1. Download "EOS Android SDK 1.16.3(or 1.16.2, but not recommend)" from [Epic Developer Portal](https://dev.epicgames.com/portal), unzip it and put its `SDK` folder under the `thirdparty/eos-sdk` directory, then compile this plugin:
 
