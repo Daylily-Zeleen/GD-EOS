@@ -211,7 +211,7 @@ def gen_packed_result_type(
         elif is_audio_frames_type(arg_type, arg_name):
             print_stack_and_exit(f"[packed_result_generator] 不支持的音频帧数组输出参数: 方法 '{method_name}', 类型 '{arg_type}'")
         elif is_enum_flags_type(arg_type):
-            members_lines.append(f"\tBitField<{decayed_type}> {snake_name}{{{type}{{}}}};")
+            members_lines.append(f"\tBitField<{decayed_type}> {snake_name}{{int64_t({type}{{}})}};")
             setget_lines.append(f"\t_DECLARE_SETGET_FLAGS({snake_name})")
             r_cpp_lines.append(f"_DEFINE_SETGET_FLAGS({typename}, {snake_name})")
             bind_lines.append(f"\t_BIND_PROP_BITFIELD({snake_name})")

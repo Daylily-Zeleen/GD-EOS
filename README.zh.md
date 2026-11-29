@@ -140,6 +140,20 @@
             scons platform=windows target=template_release
         ```
 
+    - 可选：生成类型化回调重载，使方法可直接接收 lambda 或函数指针：
+
+        ``` shell
+            scons platform=windows target=template_release generate_typed_callable_bindings=yes
+        ```
+
+        该选项**默认关闭**。开启后，接收 `Callable` 的方法同时接受可调用对象：
+
+        ``` cpp
+        auth->auth_login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
+        ```
+
+        这类重载不会发射信号，且其方法体会内联进生成的头文件。
+
     关于更多编译命令的细节，请参考 godot-cpp 的编译系统。
     **如果你使用了其他将改变库名编译选项，注意修改"demo/addons/gd-eos/gdeos.gdextension"中相应的库名。**
 5. 在编译完成后，你将在 "demo/addons/gd-eos/"获得该插件。

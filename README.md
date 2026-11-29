@@ -140,6 +140,20 @@ This project is cost a lot of time and effort, if it can help you, please [buy m
             scons platform=windows target=template_release
         ```
 
+    - Optional: generate typed callback overloads that accept lambdas or function pointers directly:
+
+        ``` shell
+            scons platform=windows target=template_release generate_typed_callable_bindings=yes
+        ```
+
+        This is **off by default**. When enabled, methods taking a `Callable` also accept callable objects:
+
+        ``` cpp
+        auth->auth_login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
+        ```
+
+        Such overloads do not emit signals, and their method bodies are inlined into the generated headers.
+
     More detail of compile commands, please refer to godot-cpp's compile system.
     **If you change the output library name by using compile options, please modify "demo/addons/gd-eos/gdeos.gdextension" to fit your library name.**
 5. Last, you can get the compiled addon which is located at "demo/addons/gd-eos/".

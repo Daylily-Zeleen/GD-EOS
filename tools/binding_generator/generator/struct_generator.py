@@ -243,7 +243,7 @@ def _gen_struct(
             bind_lines.append(f"\t_BIND_PROP_BITFIELD({snake_field_name}, {bitfield_owner}, {convert_enum_type(type)})")
             setget_declare_lines.append(f"\t_DECLARE_SETGET_FLAGS({snake_field_name})")
             setget_define_lines.append(f"_DEFINE_SETGET_FLAGS({typename}, {snake_field_name})")
-            member_lines.append(f"\tBitField<{type}> {snake_field_name}{{{type}{{}}}};")
+            member_lines.append(f"\tBitField<{type}> {snake_field_name}{{int64_t({type}{{}})}};")
         elif is_enum_type(type):
             enum_owner: str = get_enum_owned_interface(type)
             bind_lines.append(f"\t_BIND_PROP_ENUM({snake_field_name}, {enum_owner}, {convert_enum_type(type)})")

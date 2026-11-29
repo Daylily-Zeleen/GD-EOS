@@ -51,3 +51,20 @@ If work genuinely cannot proceed without an external change — a missing enviro
 - **the scope** of the change (which paths or systems are affected, and how to revert it)
 
 Do not perform the external change until the user explicitly approves it.
+
+### 4. Documents the user must review are written in Chinese
+
+Any document produced for the user to read and approve is written in **Chinese**, not English. This covers, at minimum:
+
+- Trellis task artifacts: `prd.md`, `design.md`, `implement.md`, `research/`
+- Pull request titles and bodies
+- Proposals, evaluations, analysis reports, and plans
+- Commit messages
+
+English is reserved for artifacts whose audience is tooling or third parties:
+code comments in English-only codebases, `.trellis/spec/` guidelines (the spec
+scaffold mandates English), and upstream-facing files.
+
+When unsure who reads a document, write it in Chinese. A Chinese document that a
+foreign contributor cannot read costs less than an English document the user
+refuses to read.

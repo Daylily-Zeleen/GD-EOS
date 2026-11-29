@@ -135,6 +135,9 @@ def gen_files(file_base_name: str, infos: FileInfo):
             additional_include_lines.append(f"#include <packed_results/{file_base_name + '.packed_results.h'}>")
         additional_include_lines.append(f"#include <{eos_header}>")
         additional_include_lines.append("#include <core/utils.h>")
+        # 仅文件传输接口的内联方法体需要 MAKE_FILE_TRANSFER_DATA。
+        if file_base_name.startswith(("eos_playerdatastorage", "eos_titlestorage")):
+            additional_include_lines.append("#include <core/file_transfer.inl>")
 
         if generate_config.assume_only_one_local_user and file_base_name == "eos_common":
             additional_include_lines.append("")
@@ -295,6 +298,10 @@ def gen_files(file_base_name: str, infos: FileInfo):
     interface_handle_h_lines.append("")
     interface_handle_cpp_lines.append("using namespace godot::eos::internal;")
     interface_handle_cpp_lines.append("namespace godot::eos {")
+    # 回调方法体内联在头文件里，需要 EOS C API 声明可见；
+    # 命名空间不得用 using-directive 引入（会污染包含者的全局作用域）。
+    if os.path.exists(os.path.join(sdk_include_dir, file_base_name + ".h")):
+        interface_handle_h_lines.append(f"#include <{file_base_name}.h>")
 
     interface_handle_h_lines += gen_handle(
         interface_handle,

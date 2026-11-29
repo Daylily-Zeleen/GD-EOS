@@ -59,6 +59,14 @@ def options(opts, _env):
             default=True,
         )
     )
+    opts.Add(
+        BoolVariable(
+            key="generate_typed_callable_bindings",
+            help="If true, generate typed callback template overloads that accept lambdas or function pointers directly. "
+            "This inlines those method bodies into the generated headers.",
+            default=False,
+        )
+    )
 
 
 def get_sdk_version() -> tuple[int, int, int, int]:
@@ -132,6 +140,7 @@ def _generate_bindings(env: Environment) -> tuple[list[str], list[str]]:
         generate_config.min_field_count_to_expand_input_structs = int(env["min_field_count_to_expand_input_structs"])
         generate_config.min_field_count_to_expand_callback_structs = int(env["min_field_count_to_expand_callback_structs"])
         generate_config.assume_only_one_local_user = env["assume_only_one_local_user"]
+        generate_config.generate_typed_callable_bindings = env["generate_typed_callable_bindings"]
         if env["generate_eos_bindings"]:
             binding_generator.generate_bindings()
     return _get_runtime_generated_files()
