@@ -37,6 +37,11 @@ gd_eos_editor/gen/
 build/
 .android_build_tmp/
 
+# GD-EOS 构建后处理拷贝的插件文件（由 SConstruct 的 _copy_readme_files 生成）
+/demo/addons/gd-eos/README.md
+/demo/addons/gd-eos/README.zh.md
+/demo/addons/gd-eos/LICENSE
+
 *.log
 
 /doc_classes

@@ -2,7 +2,7 @@
 
 from binding_generator.context import structs, variant_unions
 from binding_generator.models import VariantUnionInfo
-from binding_generator.utils.type import _resolve_enum_typedef, decay_eos_type, get_special_builtin_godot_type
+from binding_generator.utils.type import decay_eos_type, get_special_builtin_godot_type
 
 # ─── 基础 C 类型 → Variant 映射规则 ────────────────────────────────────
 # 每条规则: (variant_type, variant_to_eos_expr, eos_to_variant_expr)
@@ -108,19 +108,43 @@ _STRING_VARIANT_TYPES = ["Variant::STRING", "Variant::STRING_NAME", "Variant::NO
 _VECTOR3_VARIANT_TYPES = ["Variant::VECTOR3", "Variant::VECTOR3I"]
 
 
-# ─── typedef 去重 ───────────────────────────────────────────────────
+# ─── 按联合体类型分组 ───────────────────────────────────────────────
 
 
-def _get_unique_enum_types() -> list[str]:
-    # 获取去重后的枚举类型列表（共享相同基类的 typedef 类型会被分组）
-    seen_resolved: set[str] = set()
-    unique: list[str] = []
-    for enum_type in variant_unions:
-        resolved = _resolve_enum_typedef(enum_type)
-        if resolved not in seen_resolved:
-            seen_resolved.add(resolved)
-            unique.append(enum_type)
-    return unique
+def _union_type_expr(info: VariantUnionInfo) -> str:
+    # 结构体的匿名 union 各自的独立 C++ 类型，用它作为 `if constexpr` 的判据。
+    # 不能用枚举类型作判据：EOS_ELobbyAttributeType / EOS_ESessionAttributeType
+    # 只是 EOS_EAttributeType 的 typedef，三者是同一个类型，无法区分。
+    return f"decltype({info.struct_name}::{info.union_field_name})"
+
+
+def _group_by_union_type() -> list[tuple[str, VariantUnionInfo]]:
+    # 同一 union 类型可能被多条记录指向（多个字段引用同一结构体字段，
+    # 或同一枚举的多个 typedef 指向同一结构体），合并为一个生成单元。
+    groups: dict[str, VariantUnionInfo] = {}
+    for info in variant_unions.values():
+        key: str = _union_type_expr(info)
+        existing: VariantUnionInfo | None = groups.get(key)
+        if existing is None:
+            groups[key] = VariantUnionInfo(
+                struct_name=info.struct_name,
+                union_field_name=info.union_field_name,
+                type_field_name=info.type_field_name,
+                enum_type=info.enum_type,
+                fields=list(info.fields),
+            )
+            continue
+
+        seen: set[tuple[str, str]] = {(f.enum_member, f.union_field_name) for f in existing.fields}
+        for vf in info.fields:
+            k: tuple[str, str] = (vf.enum_member, vf.union_field_name)
+            if k in seen:
+                continue
+            seen.add(k)
+            existing.fields.append(vf)
+
+    # 排序保证生成结果与文件遍历顺序无关
+    return sorted(groups.items(), key=lambda kv: kv[1].struct_name)
 
 
 # ─── 生成 variant_to_eos_union ───────────────────────────────────────────
@@ -216,38 +240,35 @@ def gen_variant_union_conversions() -> str:
         lines.append("")
         return "\n".join(lines)
 
-    unique_enum_types = _get_unique_enum_types()
+    groups: list[tuple[str, VariantUnionInfo]] = _group_by_union_type()
 
     # 生成 variant_to_eos_union
-    _build_variant_to_eos_union(lines, unique_enum_types)
+    _build_variant_to_eos_union(lines, groups)
     lines.append("")
 
     # 生成 eos_union_to_variant
-    _build_eos_to_variant(lines, unique_enum_types)
+    _build_eos_to_variant(lines, groups)
     lines.append("")
 
     return "\n".join(lines)
 
 
-def _build_variant_to_eos_union(lines: list[str], unique_enum_types: list[str]):
+def _build_variant_to_eos_union(lines: list[str], groups: list[tuple[str, VariantUnionInfo]]):
     # 生成 variant_to_eos_union 函数
-    all_enum_types = list(variant_unions.keys())
-    enum_type_list = [f"std::is_same_v<std::decay_t<UnionType>, {et}>" for et in all_enum_types]
-    sfinae_cond = " || ".join(enum_type_list)
+    union_type_list = [f"std::is_same_v<std::decay_t<EOSUnion>, {expr}>" for expr, _ in groups]
+    sfinae_cond = " || ".join(union_type_list)
 
     lines.append(f"template <typename EOSUnion, typename UnionType, std::enable_if_t<{sfinae_cond}> *_dummy = nullptr>")
     lines.append("inline void variant_to_eos_union(const Variant &p_gd, EOSUnion &p_union, UnionType &r_union_type, CharString &r_str_cache) {")
 
     first = True
-    for enum_type in unique_enum_types:
-        info = variant_unions[enum_type]
-
+    for union_expr, info in groups:
         if_condition = "if constexpr" if first else "} else if constexpr"
         first = False
 
         switch_lines = _gen_variant_to_eos_switch(info)
 
-        lines.append(f"    {if_condition} (std::is_same_v<std::decay_t<UnionType>, {enum_type}>) {{")
+        lines.append(f"    {if_condition} (std::is_same_v<std::decay_t<EOSUnion>, {union_expr}>) {{")
         lines.append("        switch (p_gd.get_type()) {")
         lines += switch_lines
         lines.append("        }")
@@ -256,25 +277,22 @@ def _build_variant_to_eos_union(lines: list[str], unique_enum_types: list[str]):
     lines.append("}")
 
 
-def _build_eos_to_variant(lines: list[str], unique_enum_types: list[str]):
+def _build_eos_to_variant(lines: list[str], groups: list[tuple[str, VariantUnionInfo]]):
     # 生成 eos_union_to_variant 函数
-    all_enum_types = list(variant_unions.keys())
-    enum_type_list = [f"std::is_same_v<std::decay_t<UnionType>, {et}>" for et in all_enum_types]
-    sfinae_cond = " || ".join(enum_type_list)
+    union_type_list = [f"std::is_same_v<std::decay_t<EOSUnion>, {expr}>" for expr, _ in groups]
+    sfinae_cond = " || ".join(union_type_list)
 
     lines.append(f"template <typename EOSUnion, typename UnionType, std::enable_if_t<{sfinae_cond}> *_dummy = nullptr>")
     lines.append("inline Variant eos_union_to_variant(const EOSUnion &p_union, UnionType p_union_type) {")
 
     first = True
-    for enum_type in unique_enum_types:
-        info = variant_unions[enum_type]
-
+    for union_expr, info in groups:
         if_condition = "if constexpr" if first else "} else if constexpr"
         first = False
 
         switch_lines = _gen_eos_to_variant_switch(info)
 
-        lines.append(f"    {if_condition} (std::is_same_v<std::decay_t<UnionType>, {enum_type}>) {{")
+        lines.append(f"    {if_condition} (std::is_same_v<std::decay_t<EOSUnion>, {union_expr}>) {{")
         lines.append("        switch (p_union_type) {")
         lines += switch_lines
         lines.append("        }")

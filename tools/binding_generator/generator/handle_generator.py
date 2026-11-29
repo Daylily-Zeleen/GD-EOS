@@ -1339,6 +1339,40 @@ def _make_packed_result(
             else:
                 r_return_type_if_convert_to_return.append(f"{remap_type(decayed_type, arg_name)}")
                 body_lines.append(f"{acl_indents}{remap_type(decayed_type, arg_name)} ret = {arg_name};")
+        elif arg_type == "char*" and not (
+            (i + 1) < len(args)
+            and (args[i + 1].type.endswith("int32_t*") or args[i + 1].type.endswith("uint32_t*"))
+            and args[i + 1].name.endswith("Length")
+        ):
+            # 输出字符串缓冲区，但没有紧跟长度输出参数：缓冲区大小由 Options 字段给出
+            # （如 OutReasonLength / OutValueStringBufferLength）。
+            options_fields: dict[str, StructField] = get_struct_fields(options_type) if len(options_type) else {}
+            length_field: str = f"{arg_name}Length"
+            if length_field in options_fields:
+                buffer_size_expr: str = f"{options_identifier}.{length_field}"
+            else:
+                buffer_size_expr = f"{get_str_result_max_length_macro(method_name)} + 1"
+
+            r_prepare_lines.append(f"\tLocalVector<char> {arg_name}_buffer;")
+            r_prepare_lines.append(f"\t{arg_name}_buffer.resize({buffer_size_expr} + 1);")
+            r_call_args.append(f"{arg_name}_buffer.ptr()")
+
+            if pack_result:
+                body_lines.append(f"{acl_indents}ret->{snake_name} = String::utf8({arg_name}_buffer.ptr());")
+            else:
+                r_return_type_if_convert_to_return.append("String")
+                if has_result_code:
+                    has_str_result_with_result_code = True
+                    r_prepare_lines.append("\tString ret;")
+                    body_lines.append(f"{acl_indents}if (result_code == EOS_EResult::EOS_Success) {{ ret = String::utf8({arg_name}_buffer.ptr()); }}")
+                    generated_func_name: str = f"{handle_klass}::{snake_method_name}" if handle_klass and snake_method_name else method_name
+                    body_lines.append(f"{acl_indents}EOS::_set_last_result_code(result_code);")
+                    body_lines.append(
+                        f'{acl_indents}ERR_FAIL_COND_V_MSG(result_code != EOS_EResult::EOS_Success, {{}}, vformat("Execute {generated_func_name} failed: %s (%d)", EOS_EResult_ToString(result_code), result_code));'
+                    )
+                else:
+                    body_lines.append(f"{acl_indents}String ret = String::utf8({arg_name}_buffer.ptr());")
+            i += 1
         elif (
             arg_type == "char*"
             and (i + 1) < len(args)
