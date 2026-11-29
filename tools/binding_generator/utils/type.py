@@ -1202,7 +1202,14 @@ def collect_variant_union_infos():
                         )
                     )
 
-            variant_unions[enum_type] = VariantUnionInfo(
+            # 键必须唯一：同一个枚举（如 EOS_EAttributeType）被
+            # EOS_ELobbyAttributeType / EOS_ESessionAttributeType 等 typedef 共享，
+            # 且 SDK 1.20 起 EOS_AntiCheatClient_PersistentSettingValue 也复用它，
+            # 但各结构体的匿名 union 字段集并不相同（anti-cheat 没有 AsDouble）。
+            # 若以枚举类型为键，后写入的记录会覆盖先写入的，
+            # 结果取决于文件遍历顺序（Windows 与 Linux 的目录顺序不同）。
+            # 生成阶段按 decltype(结构体::字段) 分派，故这里只需保证逐条记录。
+            variant_unions[f"{struct_name}.{field_name}"] = VariantUnionInfo(
                 struct_name=struct_name,
                 union_field_name=field_name,
                 type_field_name=type_field_name,

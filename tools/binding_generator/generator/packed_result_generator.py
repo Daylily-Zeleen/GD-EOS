@@ -177,12 +177,19 @@ def gen_packed_result_type(
             print_stack_and_exit(f"[packed_result_generator] 不支持的字符串类型输出参数: 方法 '{method_name}', 参数 '{arg_name}'")
         elif is_str_arr_type(arg_type, arg_name):
             print_stack_and_exit(f"[packed_result_generator] 不支持的字符串数组类型输出参数: 方法 '{method_name}', 参数 '{arg_name}'")
-        elif arg_type == "char*" and (i + 1) < len(out_args) and out_args[i + 1].type.endswith("int32_t*") and out_args[i + 1].name.endswith("Length"):
+        elif arg_type == "char*":
+            # 输出字符串缓冲区；可能紧跟一个长度输出参数，也可能长度由 Options 字段给出。
+            is_length_followed = (
+                (i + 1) < len(out_args)
+                and (out_args[i + 1].type.endswith("int32_t*") or out_args[i + 1].type.endswith("uint32_t*"))
+                and out_args[i + 1].name.endswith("Length")
+            )
             members_lines.append(f"\tString {snake_name};")
             setget_lines.append(f"\t_DECLARE_SETGET({snake_name})")
             r_cpp_lines.append(f"_DEFINE_SETGET({typename}, {snake_name})")
             bind_lines.append(f"\t_BIND_PROP({snake_name})")
-            i += 1
+            if is_length_followed:
+                i += 1
         elif arg_type == "void*" and (i + 1) <= len(out_args) and out_args[i + 1].type.endswith("int32_t*"):
             if out_args[i + 1].name != "OutBytesWritten":
                 print(f"[packed_result_generator] 警告: 方法 '{method_name}' 的 void* 输出参数的长度字段名不是 'OutBytesWritten'")

@@ -187,11 +187,15 @@ def convert_to_struct_class(struct_type: str) -> str:
 
 _decay_eos_type_cache: dict[str, str] = {}
 
+# 前置限定符与后置指针/引用符号；必须按关键字移除，不能用 str.lstrip，否则 "char*" 会被剥成 "har"。
+_TYPE_LEADING_QUALIFIERS = re.compile(r"^(?:const\s+|struct\s+|enum\s+|class\s+|volatile\s+)+")
+_TYPE_TRAILING_POINTERS = re.compile(r"[\s*&]+$")
+
 
 def decay_eos_type(t: str) -> str:
     if t in _decay_eos_type_cache:
         return _decay_eos_type_cache[t]
-    ret: str = t.lstrip("const").lstrip(" ").rstrip("*").rstrip("&").rstrip("*").rstrip("&").lstrip(" ").rstrip(" ")
+    ret: str = _TYPE_TRAILING_POINTERS.sub("", _TYPE_LEADING_QUALIFIERS.sub("", t.strip()))
     _decay_eos_type_cache[t] = ret
     return ret
 
