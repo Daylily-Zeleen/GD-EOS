@@ -42,6 +42,9 @@ build/
 /demo/addons/gd-eos/README.zh.md
 /demo/addons/gd-eos/LICENSE
 
+# Agent 临时文件目录（见 AGENTS.md「Project Rules」第 2 条）
+/.agent_tmp/
+
 *.log
 
 /doc_classes
