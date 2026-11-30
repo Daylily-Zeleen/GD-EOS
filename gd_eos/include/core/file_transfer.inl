@@ -106,7 +106,7 @@ void EOS_CALL file_transfer_progress_callback(const EOSCallbackInfoTy *p_data) {
     }
 }
 
-template <typename EOSCallbackInfoTy, typename GDCallbackInfoTy, const char *SIGNAL_NAME, const char *INTERFACE_SIGNAL_NAME>
+template <typename EOSCallbackInfoTy, typename GDCallbackInfoTy, const char *SIGNAL_NAME, const char *INTERFACE_SIGNAL_NAME, bool EmitSignal = true>
 void EOS_CALL file_transfer_completion_callback(const EOSCallbackInfoTy *p_data) {
     auto file_transfer_data = (_FileTransferData *)(p_data->ClientData);
     auto data = GDCallbackInfoTy::from_eos(*p_data);
@@ -114,12 +114,14 @@ void EOS_CALL file_transfer_completion_callback(const EOSCallbackInfoTy *p_data)
         file_transfer_data->completion_callback.call(data);
     }
 
-    if (file_transfer_data->request_handle.is_valid()) {
-        file_transfer_data->request_handle->emit_signal(SNAME(SIGNAL_NAME), data);
-    }
+    if constexpr (EmitSignal) {
+        if (file_transfer_data->request_handle.is_valid()) {
+            file_transfer_data->request_handle->emit_signal(SNAME(SIGNAL_NAME), data);
+        }
 
-    if (auto interface = Object::cast_to<Object>(file_transfer_data->interface_handle)) {
-        interface->emit_signal(SNAME(INTERFACE_SIGNAL_NAME), p_data);
+        if (auto interface = Object::cast_to<Object>(file_transfer_data->interface_handle)) {
+            interface->emit_signal(SNAME(INTERFACE_SIGNAL_NAME), p_data);
+        }
     }
 
     // 即使是取消/失败操作也会调用completion回调

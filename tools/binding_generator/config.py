@@ -19,6 +19,7 @@ class _GenerateConfig:
     min_field_count_to_expand_input_structs: int = 3
     min_field_count_to_expand_callback_structs: int = 1
     assume_only_one_local_user: bool = False
+    generate_typed_callable_bindings: bool = False
 
 
 generate_config = _GenerateConfig()

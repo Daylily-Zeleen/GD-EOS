@@ -43,6 +43,44 @@ handle_int_t<T> handle_to_int(T p_handle) { return reinterpret_cast<handle_int_t
 
 #define _ARG_TYPE(arg) eos::gd_arg_t<decltype(arg)>
 
+// =====================
+// 类型化回调桥接
+//
+// 把 C++ 调用方传入的可调用对象转成 Callable，供现有 _CallbackClientData /
+// _EOS_METHOD_CALLBACK 链路复用。要求可调用对象能转换为函数指针：
+// 函数指针本身、无捕获且参数可匹配的 lambda（推荐 [](const auto &)）均可；
+// 有捕获 lambda 与使用 auto&& 的泛型 lambda 都无法转换。
+template <typename Ret, typename... Params, typename F>
+inline Callable to_static_callable(F &&p_fn) {
+    using Decayed = std::decay_t<F>;
+    using FnPtr = Ret (*)(Params...);
+
+    if constexpr (std::is_pointer_v<Decayed>) {
+        static_assert(std::is_convertible_v<Decayed, FnPtr>,
+                      "to_static_callable: 传入的函数指针签名与 EOS 回调不符");
+        return callable_mp_static(p_fn);
+    } else {
+        static_assert(std::is_convertible_v<Decayed, FnPtr>,
+                      "to_static_callable: 可调用对象必须能转换为函数指针。"
+                      "请使用函数指针，或无捕获 lambda，且形参需匹配（推荐 [](const auto &)）。"
+                      "有捕获的 lambda 与使用 auto&& 的泛型 lambda 均不支持。");
+        return callable_mp_static(static_cast<FnPtr>(p_fn));
+    }
+}
+
+// 判定 F 是否可退化为给定签名的静态函数指针
+template <typename F, typename Ret, typename... Params>
+inline constexpr bool is_static_callable_v =
+        std::is_convertible_v<std::decay_t<F>, Ret (*)(Params...)> &&
+        !std::is_same_v<std::decay_t<F>, Callable>;
+
+// 成员函数指针版本：Ret/Params 由调用方显式给出，T/C 由实参推导。
+template <typename Ret, typename... Params, typename T, typename C>
+inline Callable to_member_callable_typed(T *p_obj, Ret (C::*p_method)(Params...)) {
+    static_assert(std::is_base_of_v<Object, T>, "to_member_callable_typed: p_obj 必须继承自 godot::Object");
+    return callable_mp(p_obj, p_method);
+}
+
 } //namespace godot::eos
 
 namespace godot::eos::internal {
@@ -117,6 +155,18 @@ public:
 #else
 #define STRNCPY_S(dest, dest_size, src, count) strncpy(dest, src, count)
 #endif
+
+// 回调字段：setter 额外提供「静态可调用体」与「成员函数指针」两种模板重载。
+// 结构定义处需提供 set_##field 的 Callable 版本，模板在此转发。
+#define _DECLARE_SETGET_CALLBACK(field, ret_type, lambda_sig)                                                 \
+    Callable get_##field() const { return field; }                                                            \
+    void set_##field(const Callable &p_val) { field = p_val; }                                                \
+    template <typename F>                                                                                     \
+    std::enable_if_t<is_static_callable_v<F, ret_type, lambda_sig>, void>                                     \
+    set_##field(F &&p_val) { set_##field(to_static_callable<ret_type, lambda_sig>(std::forward<F>(p_val))); } \
+    template <typename T, typename C>                                                                         \
+    std::enable_if_t<std::is_base_of_v<Object, T>, void>                                                      \
+    set_##field(T *p_object, C p_method) { set_##field(to_member_callable_typed<ret_type, lambda_sig>(p_object, p_method)); }
 
 #define _DECLARE_SETGET(field)           \
     decltype(field) get_##field() const; \
@@ -220,6 +270,13 @@ template <class T, std::enable_if_t<!std::is_enum_v<T>> *_dummy = nullptr>
 static Variant::Type get_variant_type() {
     return Variant(T()).get_type();
 }
+
+// 回调属性：setter 有多种重载，绑定必须显式指定 Callable 版签名
+#define _BIND_PROP_CALLBACK(field)                                                                               \
+    ClassDB::bind_method(D_METHOD("get_" #field), &_BINDING_CLASS::get_##field);                                 \
+    ClassDB::bind_method(D_METHOD("set_" #field, "val"),                                                         \
+                         static_cast<void (_BINDING_CLASS::*)(const Callable &)>(&_BINDING_CLASS::set_##field)); \
+    ADD_PROPERTY(PropertyInfo(Variant::CALLABLE, #field), "set_" #field, "get_" #field);
 
 #define _BIND_PROP(field)                                                               \
     ClassDB::bind_method(D_METHOD("get_" #field), &_BINDING_CLASS::get_##field);        \
@@ -837,30 +894,34 @@ auto _to_godot_val_from_union(EOSUnion &p_eos_union, EOSUnionTypeEnum p_type) {
         }                                                                                                           \
     }
 
-#define _EOS_METHOD_CALLBACK(m_callback_info_ty, m_callback_identifier, m_callback_signal, m_arg_type) \
-    [](m_callback_info_ty m_callback_identifier) {                                                     \
-        auto cd = _CallbackClientData::ScopedObject(m_callback_identifier->ClientData);                \
-        auto cb_data = m_arg_type::from_eos(*m_callback_identifier);                                   \
-        if (cd.get_callback().is_valid()) {                                                            \
-            cd.get_callback().call(cb_data);                                                           \
-        }                                                                                              \
-        cd.before_emit();                                                                              \
-        cd.get_handle_wrapper()->emit_signal(SNAME(m_callback_signal), cb_data);                       \
-        cd.after_emit();                                                                               \
+#define _EOS_METHOD_CALLBACK(EmitSignal, m_callback_info_ty, m_callback_identifier, m_callback_signal, m_arg_type) \
+    [](m_callback_info_ty m_callback_identifier) {                                                                 \
+        auto cd = _CallbackClientData::ScopedObject(m_callback_identifier->ClientData);                            \
+        auto cb_data = m_arg_type::from_eos(*m_callback_identifier);                                               \
+        if (cd.get_callback().is_valid()) {                                                                        \
+            cd.get_callback().call(cb_data);                                                                       \
+        }                                                                                                          \
+        if constexpr (EmitSignal) {                                                                                \
+            cd.before_emit();                                                                                      \
+            cd.get_handle_wrapper()->emit_signal(SNAME(m_callback_signal), cb_data);                               \
+            cd.after_emit();                                                                                       \
+        }                                                                                                          \
     }
 
-#define _EOS_METHOD_CALLBACK_EXPANDED(m_callback_info_ty, m_callback_identifier, m_callback_signal, ...) \
-    [](m_callback_info_ty m_callback_identifier) {                                                       \
-        auto cd = _CallbackClientData::ScopedObject(m_callback_identifier->ClientData);                  \
-        if (cd.get_callback().is_valid()) {                                                              \
-            cd.get_callback().call(__VA_ARGS__);                                                         \
-        }                                                                                                \
-        cd.before_emit();                                                                                \
-        cd.get_handle_wrapper()->emit_signal(SNAME(m_callback_signal), ##__VA_ARGS__);                   \
-        cd.after_emit();                                                                                 \
+#define _EOS_METHOD_CALLBACK_EXPANDED(EmitSignal, m_callback_info_ty, m_callback_identifier, m_callback_signal, ...) \
+    [](m_callback_info_ty m_callback_identifier) {                                                                   \
+        auto cd = _CallbackClientData::ScopedObject(m_callback_identifier->ClientData);                              \
+        if (cd.get_callback().is_valid()) {                                                                          \
+            cd.get_callback().call(__VA_ARGS__);                                                                     \
+        }                                                                                                            \
+        if constexpr (EmitSignal) {                                                                                  \
+            cd.before_emit();                                                                                        \
+            cd.get_handle_wrapper()->emit_signal(SNAME(m_callback_signal), ##__VA_ARGS__);                           \
+            cd.after_emit();                                                                                         \
+        }                                                                                                            \
     }
 
-#define _EOS_USER_PRE_LOGOUT_CALLBACK(m_callback_info_ty, m_callback_identifier, m_callback_signal, m_arg_type)                           \
+#define _EOS_USER_PRE_LOGOUT_CALLBACK(EmitSignal, m_callback_info_ty, m_callback_identifier, m_callback_signal, m_arg_type)               \
     [](m_callback_info_ty m_callback_identifier) {                                                                                        \
         auto cd = (_CallbackClientData *)m_callback_identifier->ClientData;                                                               \
         auto cb_data = m_arg_type::from_eos(*m_callback_identifier);                                                                      \
@@ -873,7 +934,9 @@ auto _to_godot_val_from_union(EOSUnion &p_eos_union, EOSUnionTypeEnum p_type) {
                 return_action = (EOS_EIntegratedPlatformPreLogoutAction)(res.operator int32_t());                                         \
             }                                                                                                                             \
         }                                                                                                                                 \
-        cd->handle_wrapper->emit_signal(SNAME(m_callback_signal), cb_data);                                                               \
+        if constexpr (EmitSignal) {                                                                                                       \
+            cd->handle_wrapper->emit_signal(SNAME(m_callback_signal), cb_data);                                                           \
+        }                                                                                                                                 \
         return return_action;                                                                                                             \
     }
 
@@ -1011,6 +1074,15 @@ class _Sharable {
 } //namespace godot::eos::internal
 
 namespace godot::eos {
+
+// 回调方法的失败返回值随 EmitSignal 变化：发信号版返回空 Signal，不发信号版返回 void。
+// 用于 ERR_FAIL_*_V(..., {}) 这类提前返回，使同一份方法体在两种实例化下都合法。
+template <bool EmitSignal>
+static auto fail_return() {
+    if constexpr (EmitSignal) {
+        return Signal();
+    }
+}
 
 void *get_platform_specific_options();
 

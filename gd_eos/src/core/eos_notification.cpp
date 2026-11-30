@@ -11,7 +11,7 @@ static const StringName &s_received() {
 }
 
 void EOSNotification::_bind_methods() {
-    ClassDB::bind_method(D_METHOD("set_callback"), &EOSNotification::set_callback);
+    ClassDB::bind_method(D_METHOD("set_callback"), static_cast<void (EOSNotification::*)(const Callable &)>(&EOSNotification::set_callback));
     ClassDB::bind_method(D_METHOD("get_callback"), &EOSNotification::get_callback);
     ADD_PROPERTY(PropertyInfo(Variant::CALLABLE, "callback"), "set_callback", "get_callback");
     ADD_SIGNAL(MethodInfo(s_received(), PropertyInfo(Variant::NIL, "args")));

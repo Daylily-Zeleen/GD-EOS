@@ -6,6 +6,8 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/callable.hpp>
 
+#include <core/utils.h>
+
 namespace godot::eos {
 namespace internal {
 class EOSNotifyRemoverBase {
@@ -39,26 +41,17 @@ public:
 
     void _setup(EOS_NotificationId p_notification_id, internal::EOSNotifyRemoverBase *p_remover, const Callable &p_callback);
 
-    template <typename T>
-    void notify(const T &p_arg) {
-        if (notify_callback.is_valid()) {
-            notify_callback.call(p_arg);
-        }
-        emit_received(p_arg);
-    }
-
+    // 统一的可变参数通知：0 参发空信号，1 参直接发，多参打包成 Array。
     template <typename... ARGS>
-    void notify(ARGS... p_args) {
+    void notify(ARGS &&...p_args) {
         if (notify_callback.is_valid()) {
             notify_callback.call(p_args...);
         }
         if constexpr (sizeof...(p_args) == 0) {
             emit_received();
-        }
-        if constexpr (sizeof...(p_args) == 1) {
-            emit_received(p_args...);
-        }
-        if constexpr (sizeof...(p_args) > 1) {
+        } else if constexpr (sizeof...(p_args) == 1) {
+            emit_received(Variant(p_args...));
+        } else {
             emit_received(Array::make(p_args...));
         }
     }
@@ -68,6 +61,18 @@ public:
 
     Callable get_callback() const;
     void set_callback(const Callable &p_callback);
+
+    template <typename F>
+    std::enable_if_t<is_static_callable_v<F, void, const Variant &>, void>
+    set_callback(F &&p_val) {
+        set_callback(to_static_callable<void, const Variant &>(std::forward<F>(p_val)));
+    }
+
+    template <typename T, typename C>
+    std::enable_if_t<std::is_base_of_v<Object, T>, void>
+    set_callback(T *p_object, C p_method) {
+        set_callback(to_member_callable_typed<void, const Variant &>(p_object, p_method));
+    }
 
     Signal to();
 
@@ -90,5 +95,5 @@ private:
 #define _EOS_NOTIFY_CALLBACK_EXPANDED(m_callback_info_ty, m_callback_identifier, ...)         \
     [](m_callback_info_ty m_callback_identifier) {                                            \
         EOSNotification *notification = (EOSNotification *)m_callback_identifier->ClientData; \
-        notification->notify(Array::make(__VA_ARGS__));                                       \
+        notification->notify(__VA_ARGS__);                                                    \
     }

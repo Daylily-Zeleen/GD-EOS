@@ -402,7 +402,7 @@ def gen_handle(
             continue
         if callback in need_signal_callback_list:
             method_name: str = callback_to_method.get(callback, "")
-            _gen_callback(callback, handle_name, method_name, r_cpp_lines, True)
+            _gen_callback(callback, handle_name, method_name, r_cpp_lines, True, emit_param=False)
     if len(infos.enums):
         r_cpp_lines.append(f"\t_BIND_ENUMS_{macro_suffix}()")
     for constant in infos.constants:
@@ -494,8 +494,13 @@ def _make_notify_code(
     id_identifier: str = f"notify_id_{signal_name}"
 
     remove_method = _find_remove_notify_method(add_notify_method, method_info.doc, handle_name)
-    cb = _gen_callback(decayed_callback_type, handle_name, add_notify_method, [])
-    if "_EOS_METHOD_CALLBACK" in cb:
+    cb = _gen_callback(decayed_callback_type, handle_name, add_notify_method, [], emit_param=False)
+    # EXPANDED 要在普通版之前判断：前者名字里含后者，顺序颠倒会误入普通分支。
+    if "_EOS_METHOD_CALLBACK_EXPANDED" in cb:
+        cb = cb.replace("_EOS_METHOD_CALLBACK_EXPANDED(true, ", "_EOS_METHOD_CALLBACK_EXPANDED(")
+        cb = cb.replace("_EOS_METHOD_CALLBACK_EXPANDED(EmitSignal, ", "_EOS_METHOD_CALLBACK_EXPANDED(")
+        cb = cb.replace("_EOS_METHOD_CALLBACK_EXPANDED", "_EOS_SIMPLE_NOTIFY_CALLBACK_EXPANDED")
+    elif "_EOS_METHOD_CALLBACK" in cb:
         if generate_config.assume_only_one_local_user and decayed_callback_type in [
             "EOS_Connect_OnLoginStatusChangedCallback",
             "EOS_Auth_OnLoginStatusChangedCallback",
@@ -504,14 +509,17 @@ def _make_notify_code(
                 "LocalUserId",
                 "EOS_ProductUserId" if decayed_callback_type == "EOS_Connect_OnLoginStatusChangedCallback" else "EOS_EpicAccountId",
             )
+            # 目标宏没有 EmitSignal 形参，先剥掉首参再改宏名
+            cb = cb.replace("_EOS_METHOD_CALLBACK(true, ", "_EOS_METHOD_CALLBACK(")
+            cb = cb.replace("_EOS_METHOD_CALLBACK(EmitSignal, ", "_EOS_METHOD_CALLBACK(")
             cb = cb.replace(
                 "_EOS_METHOD_CALLBACK(",
                 f"_CODE_SNIPPET_LOGIN_STATUS_CHANGED_CALLBACK({gd_id_type}, ",
             )
         else:
+            cb = cb.replace("_EOS_METHOD_CALLBACK(true, ", "_EOS_METHOD_CALLBACK(")
+            cb = cb.replace("_EOS_METHOD_CALLBACK(EmitSignal, ", "_EOS_METHOD_CALLBACK(")
             cb = cb.replace("_EOS_METHOD_CALLBACK", "_EOS_SIMPLE_NOTIFY_CALLBACK")
-    elif "_EOS_METHOD_CALLBACK_EXPANDED" in cb:
-        cb = cb.replace("_EOS_METHOD_CALLBACK_EXPANDED", "_EOS_SIMPLE_NOTIFY_CALLBACK_EXPANDED")
     else:
         print_stack_and_exit(f"[handle_generator] 通知回调代码生成失败: 无法识别回调类型 '{callback_type}' 的回调宏")
 
@@ -525,6 +533,13 @@ def _make_notify_code(
         f'\tif ({id_identifier} == EOS_INVALID_NOTIFICATIONID) {{ WARN_PRINT("EOS: Setup signal \\"{handle_class}.{signal_name}\\" failed, this signal is not working."); }}'
     )
     r_remove_lines.append(f"\tif ({id_identifier} != EOS_INVALID_NOTIFICATIONID) {remove_method}(m_handle, {id_identifier});")
+
+
+def _typed_cb_enable_if(ret_type: str, lambda_sig: str) -> str:
+    return (
+        f"std::is_convertible_v<std::decay_t<F>, {ret_type} (*)({lambda_sig})>"
+        " && !std::is_same_v<std::decay_t<F>, Callable>"
+    )
 
 
 def _gen_method(
@@ -609,6 +624,11 @@ def _gen_method(
 
     bind_def_vals: list[str] = []
 
+    typed_cb_pos: int = -1
+    typed_cb_type: str = ""
+    typed_cb_count: int = 0
+    log_cb_arg_name: str = ""
+
     expanded_args_doc: dict[str, list[str]] = {}
     additional_doc: list[str] = []
     while i < len(info.args):
@@ -626,7 +646,12 @@ def _gen_method(
                 declare_args.append(f"const Callable &p_{snake_name}")
                 bind_args.append(f'"{snake_name}"')
                 prepare_lines.append(f"\tEOS::get_log_message_callback() = p_{snake_name};")
+                log_cb_arg_name = f"p_{snake_name}"
             else:
+                typed_cb_pos = len(declare_args)
+                typed_cb_type = decayed_type
+                typed_cb_count += 1
+
                 declare_args.append(f"const Callable &p_{snake_name} = {{}}")
                 bind_args.append(f'"{snake_name}"')
 
@@ -647,7 +672,11 @@ def _gen_method(
                     )
                     call_args.append("callback")
                 else:
-                    call_args.append(f"{_gen_callback(decayed_type, handle_type, method_name, [], False, return_type == 'Ref<EOSNotification>')}")
+                    # 开关开启时方法体内联进头文件，模板可见 EmitSignal；
+                    # 关闭时方法体在 .cpp，首参固定为 true（沿用原有发信号行为）。
+                    call_args.append(
+                        f"{_gen_callback(decayed_type, handle_type, method_name, [], False, return_type == 'Ref<EOSNotification>', emit_param=generate_config.generate_typed_callable_bindings)}"
+                    )
 
                 bind_def_vals.append("DEFVAL(Callable())")
             expanded_args_doc[name] = make_callback_doc(decayed_type)
@@ -814,7 +843,113 @@ def _gen_method(
             call_args.append(f"to_eos_type<gd_arg_t<{remap_type(type, name)}>, {type}>(p_{snake_name})")
         i += 1
 
-    r_declare_lines.append(f"\t{'static ' if static else ''}{return_type} {snake_method_name}({', '.join(declare_args)});")
+
+    typed_ok: bool = False
+    typed_lambda_sig: str = ""
+    if generate_config.generate_typed_callable_bindings and typed_cb_count == 1 and typed_cb_pos >= 0 and not static:
+        typed_ret: str = "void" if return_type == "Signal" else return_type.replace("class ", "")
+        typed_cb_ret: str = get_callback_infos(typed_cb_type).return_type or "void"
+        cb_infos_arg: str = get_callback_infos(typed_cb_type).args[0].type
+        cb_info_decayed: str = decay_eos_type(cb_infos_arg)
+        typed_ok = True
+        if typed_cb_ret != "void":
+            cb_ret_mapped: str = remap_type(typed_cb_ret, "")
+            if is_enum_type(cb_ret_mapped) or is_enum_flags_type(cb_ret_mapped):
+                cb_ret_mapped = "int64_t"
+            callable_ret: str = cb_ret_mapped
+        else:
+            callable_ret = "void"
+        if is_expanded_struct(cb_info_decayed):
+            field_sigs: list[str] = []
+            for f_name, f_info in get_struct_fields(cb_info_decayed).items():
+                if is_api_version_field(f_info.type, f_name) or is_client_data_field(f_info.type, f_name):
+                    continue
+                if f_info.deprecated:
+                    continue
+                mapped: str = remap_type(f_info.type, f_name, struct_name=cb_info_decayed)
+                # Callable 通过 Variant 传参，EOS 枚举在 Godot 侧是 Variant::INT，
+                # 直接写成枚举类型会让 callable_mp_static 的 VariantCaster 无特化。
+                if is_enum_type(mapped) or is_enum_flags_type(mapped):
+                    mapped = "int64_t"
+                field_sigs.append(f"const {mapped} &")
+            typed_lambda_sig = ", ".join(field_sigs)
+        else:
+            gd_cb_info_bare = remap_type(cb_info_decayed, "Data").removeprefix("Ref<").removesuffix(">")
+            typed_lambda_sig = f"const Ref<{gd_cb_info_bare}> &"
+
+    if not typed_ok:
+        r_declare_lines.append(f"\t{'static ' if static else ''}{return_type} {snake_method_name}({', '.join(declare_args)});")
+        if len(log_cb_arg_name) and generate_config.generate_typed_callable_bindings:
+            # EOS_LogMessageFunc 没有 CallbackInfo 结构体，直接收 3 个标量。
+            # 方法的返回类型是 EOS_EResult，但 lambda 自身的返回值不被使用
+            # （_EOS_LOGGING_CALLBACK 只做 call，不取结果），因此用 void。
+            log_ret: str = "void"
+            log_sig: str = "const String &, const String &, const int64_t &"
+            r_declare_lines.append("")
+            if static:
+                # static 成员：enable_if 放在模板参数上，返回类型写清楚。
+                r_declare_lines.append(
+                    f"\ttemplate <typename F, std::enable_if_t<{_typed_cb_enable_if(log_ret, log_sig)}, int> = 0>"
+                )
+                r_declare_lines.append(f"\tstatic {return_type.replace('class ', '')} {snake_method_name}(F &&p_delegate) {{")
+            else:
+                r_declare_lines.append(
+                    f"\tstd::enable_if_t<{_typed_cb_enable_if(log_ret, log_sig)}, {log_ret}>"
+                )
+                r_declare_lines.append(f"\t{snake_method_name}(F &&p_delegate) {{")
+            call_expr: str = f"{snake_method_name}(to_static_callable<{log_ret}, {log_sig}>(std::forward<F>(p_delegate)))"
+            r_declare_lines.append(f"\t\treturn {call_expr};")
+            r_declare_lines.append("\t}")
+
+    if typed_ok and typed_lambda_sig:
+        typed_params: list[str] = []
+        typed_args: list[str] = []
+        for idx, decl in enumerate(declare_args):
+            bare: str = decl.rsplit(" =", 1)[0]
+            p_name: str = "p_" + bare.rsplit("p_", 1)[1].strip().rstrip("&").strip() if "p_" in bare else ""
+            if idx == typed_cb_pos:
+                typed_params.append("F &&p_delegate")
+                typed_args.append("delegate")
+            else:
+                typed_params.append(bare)
+                typed_args.append(p_name)
+
+        # 重载 1：可退化为静态函数指针的可调用体
+        r_declare_lines.append("")
+        r_declare_lines.append("\ttemplate <typename F>")
+        r_declare_lines.append(f"\tstd::enable_if_t<{_typed_cb_enable_if(callable_ret, typed_lambda_sig)}, {typed_ret}>")
+        r_declare_lines.append(f"\t{snake_method_name}({', '.join(typed_params)}) {{")
+        r_declare_lines.append(f"\t\tconst Callable delegate = to_static_callable<{callable_ret}, {typed_lambda_sig}>(std::forward<F>(p_delegate));")
+        if typed_ret == "void":
+            r_declare_lines.append(f"\t\t{snake_method_name}<false>({', '.join(typed_args)});")
+        else:
+            r_declare_lines.append(f"\t\treturn {snake_method_name}<false>({', '.join(typed_args)});")
+        r_declare_lines.append("\t}")
+
+        # 重载 2：Object 派生类指针 + 成员函数指针
+        dynamic_params: list[str] = []
+        dynamic_args: list[str] = []
+        for idx, decl in enumerate(declare_args):
+            bare: str = decl.rsplit(" =", 1)[0]
+            p_name: str = "p_" + bare.rsplit("p_", 1)[1].strip().rstrip("&").strip() if "p_" in bare else ""
+            if idx == typed_cb_pos:
+                dynamic_params.append("T *p_object, C p_method")
+                dynamic_args.append("delegate")
+            else:
+                dynamic_params.append(bare)
+                dynamic_args.append(p_name)
+        r_declare_lines.append("")
+        r_declare_lines.append("\ttemplate <typename T, typename C>")
+        r_declare_lines.append(
+            f"\tstd::enable_if_t<std::is_base_of_v<Object, T>, {typed_ret}>"
+        )
+        r_declare_lines.append(f"\t{snake_method_name}({', '.join(dynamic_params)}) {{")
+        r_declare_lines.append(f"\t\tconst Callable delegate = to_member_callable_typed<{callable_ret}, {typed_lambda_sig}>(p_object, p_method);")
+        if typed_ret == "void":
+            r_declare_lines.append(f"\t\t{snake_method_name}<false>({', '.join(dynamic_args)});")
+        else:
+            r_declare_lines.append(f"\t\treturn {snake_method_name}<false>({', '.join(dynamic_args)});")
+        r_declare_lines.append("\t}")
 
     if need_handle_null_check:
         if len(invalid_arg_return_val):
@@ -822,97 +957,141 @@ def _gen_method(
         else:
             prepare_lines.insert(0, "\tERR_FAIL_NULL(m_handle);")
 
+    # 模板方法内联在类内，形参默认值必须保留；.cpp 定义则要去掉。
+    declare_args_with_defaults: list[str] = [a.replace(" class ", " ") for a in declare_args]
     for i in range(len(declare_args)):
         declare_args[i] = declare_args[i].rsplit(" =", 1)[0]
         declare_args[i] = declare_args[i].replace(" class ", " ")
-    r_define_lines.append(f"{return_type.replace('class ', '')} {handle_klass}::{snake_method_name}({', '.join(declare_args)}) {{")
-    r_define_lines += prepare_lines
+    nontemplate_sig: str = ""
+    if typed_ok:
+        arg_types: list[str] = []
+        for decl in declare_args:
+            p_name_local: str = "p_" + decl.rsplit("p_", 1)[1].strip() if "p_" in decl else ""
+            arg_types.append(decl[: decl.rfind(p_name_local)].strip() if p_name_local else decl)
+        nontemplate_sig = f"{return_type.replace('class ', '')} ({handle_klass}::*)({', '.join(arg_types)})"
+    # 模板重载必须看到方法体，因此有回调的方法内联进头文件；其余仍在 .cpp。
+    r_body_lines = r_declare_lines if typed_ok else r_define_lines
+    define_start: int = len(r_body_lines)
+    plain_return_type: str = return_type.replace("class ", "")
+    if typed_ok:
+        # 返回类型随 EmitSignal 推导：true -> Signal，false -> void，
+        # 因此 <false> 实例完全不构造 Signal。
+        decl_ret: str = "auto" if plain_return_type == "Signal" else plain_return_type
+        r_body_lines.append("\ttemplate <bool EmitSignal = true>")
+        r_body_lines.append(f"\t{decl_ret} {snake_method_name}({', '.join(declare_args_with_defaults)}) {{")
+    else:
+        r_body_lines.append(f"{plain_return_type} {handle_klass}::{snake_method_name}({', '.join(declare_args)}) {{")
+    if typed_ok:
+        # 内联进头文件的方法体：把 internal 的 using 限制在函数作用域内，
+        # 避免污染包含该头的 TU 的全局命名空间。
+        r_body_lines.append("\tusing namespace godot::eos::internal;")
+    for line in prepare_lines:
+        r_body_lines.append(line)
     if method_name == "EOS_Platform_Create":
-        r_define_lines.append(f"\tauto platform_handle = {method_name}({', '.join(call_args)});")
-        r_define_lines.append("\tERR_FAIL_COND_V(platform_handle == nullptr, EOS_EResult::EOS_UnexpectedError);")
-        r_define_lines.append(f"\t{convert_handle_class_name('EOS_HPlatform')}::get_singleton()->set_handle(platform_handle);")
+        r_body_lines.append(f"\tauto platform_handle = {method_name}({', '.join(call_args)});")
+        r_body_lines.append("\tERR_FAIL_COND_V(platform_handle == nullptr, EOS_EResult::EOS_UnexpectedError);")
+        r_body_lines.append(f"\t{convert_handle_class_name('EOS_HPlatform')}::get_singleton()->set_handle(platform_handle);")
         for m in handles["EOS_HPlatform"].methods:
             if not m.endswith("Interface"):
                 continue
             interface: str = "EOS_H" + m.rsplit("_", 1)[1].removeprefix("Get").removesuffix("Interface")
             disable_macro: str = gen_disabled_macro(interface)
             handle_identifier: str = interface.removeprefix("EOS_H").lower() + "_handle"
-            r_define_lines.append(f"#ifndef {disable_macro}")
+            r_body_lines.append(f"#ifndef {disable_macro}")
             if handle_identifier.startswith("rtc"):
-                r_define_lines.append(f"\tif ({options_prepare_identifier}.RTCOptions != nullptr) {{")
-                r_define_lines.append(f"\t\tauto {handle_identifier} = {m}(platform_handle);")
-                r_define_lines.append(f"\t\tERR_FAIL_COND_V({handle_identifier} == nullptr, EOS_EResult::EOS_UnexpectedError);")
-                r_define_lines.append(f"\t\t{convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier});")
-                r_define_lines.append("\t}")
+                r_body_lines.append(f"\tif ({options_prepare_identifier}.RTCOptions != nullptr) {{")
+                r_body_lines.append(f"\t\tauto {handle_identifier} = {m}(platform_handle);")
+                r_body_lines.append(f"\t\tERR_FAIL_COND_V({handle_identifier} == nullptr, EOS_EResult::EOS_UnexpectedError);")
+                r_body_lines.append(f"\t\t{convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier});")
+                r_body_lines.append("\t}")
             elif handle_identifier.startswith("anticheatclient"):
-                r_define_lines.append(f"\tauto {handle_identifier} = {m}(platform_handle);")
-                r_define_lines.append(f"\tif ({handle_identifier}) {{ {convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier}); }};")
+                r_body_lines.append(f"\tauto {handle_identifier} = {m}(platform_handle);")
+                r_body_lines.append(f"\tif ({handle_identifier}) {{ {convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier}); }};")
             elif handle_identifier.startswith("anticheatserver"):
-                r_define_lines.append(f"\tif ({options_prepare_identifier}.bIsServer) {{")
-                r_define_lines.append(f"\t\tauto {handle_identifier} = {m}(platform_handle);")
-                r_define_lines.append(f"\t\tERR_FAIL_COND_V({handle_identifier} == nullptr, EOS_EResult::EOS_UnexpectedError);")
-                r_define_lines.append(f"\t\t{convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier});")
-                r_define_lines.append("\t}")
+                r_body_lines.append(f"\tif ({options_prepare_identifier}.bIsServer) {{")
+                r_body_lines.append(f"\t\tauto {handle_identifier} = {m}(platform_handle);")
+                r_body_lines.append(f"\t\tERR_FAIL_COND_V({handle_identifier} == nullptr, EOS_EResult::EOS_UnexpectedError);")
+                r_body_lines.append(f"\t\t{convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier});")
+                r_body_lines.append("\t}")
             elif handle_identifier.startswith("playerdatastorage") or handle_identifier.startswith("titlestorage"):
-                r_define_lines.append(f"\tif ({options_prepare_identifier}.EncryptionKey) {{")
-                r_define_lines.append(f"\t\tauto {handle_identifier} = {m}(platform_handle);")
-                r_define_lines.append(f"\t\tERR_FAIL_COND_V({handle_identifier} == nullptr, EOS_EResult::EOS_UnexpectedError);")
-                r_define_lines.append(f"\t\t{convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier});")
-                r_define_lines.append("\t} else {")
-                r_define_lines.append(f'\t\tWARN_PRINT("Create Platform without encryption_key, The singleton \\"{convert_handle_class_name(interface)}\\" is invalid.");')
-                r_define_lines.append("\t}")
+                r_body_lines.append(f"\tif ({options_prepare_identifier}.EncryptionKey) {{")
+                r_body_lines.append(f"\t\tauto {handle_identifier} = {m}(platform_handle);")
+                r_body_lines.append(f"\t\tERR_FAIL_COND_V({handle_identifier} == nullptr, EOS_EResult::EOS_UnexpectedError);")
+                r_body_lines.append(f"\t\t{convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier});")
+                r_body_lines.append("\t} else {")
+                r_body_lines.append(f'\t\tWARN_PRINT("Create Platform without encryption_key, The singleton \\"{convert_handle_class_name(interface)}\\" is invalid.");')
+                r_body_lines.append("\t}")
             else:
-                r_define_lines.append(f"\tauto {handle_identifier} = {m}(platform_handle);")
-                r_define_lines.append(f"\tif ({handle_identifier}) {{ {convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier}); }}")
-                r_define_lines.append(
+                r_body_lines.append(f"\tauto {handle_identifier} = {m}(platform_handle);")
+                r_body_lines.append(f"\tif ({handle_identifier}) {{ {convert_handle_class_name(interface)}::get_singleton()->set_handle({handle_identifier}); }}")
+                r_body_lines.append(
                     f'\telse {{ WARN_PRINT("Can\'t get \\"{convert_handle_class_name(interface).removeprefix("EOS")}\\" interface, \\"{convert_handle_class_name(interface)}\\" singleton is invalid, maybe due to platform\'s limitation."); }}'
                 )
-            r_define_lines.append(f"#endif // {disable_macro}")
+            r_body_lines.append(f"#endif // {disable_macro}")
     elif method_name == "EOS_Logging_SetCallback":
-        r_define_lines.append(f"\tEOS_EResult result_code = {method_name}(_EOS_LOGGING_CALLBACK());")
-        r_define_lines.append("\tEOS::_set_last_result_code(result_code);")
+        r_body_lines.append(f"\tEOS_EResult result_code = {method_name}(_EOS_LOGGING_CALLBACK());")
+        r_body_lines.append("\tEOS::_set_last_result_code(result_code);")
     elif is_handle_type(decay_eos_type(info.return_type)):
-        r_define_lines.append(f"\tauto return_handle = {method_name}({', '.join(call_args)});")
+        r_body_lines.append(f"\tauto return_handle = {method_name}({', '.join(call_args)});")
     elif info.return_type == "EOS_EResult":
-        r_define_lines.append(f"\tEOS_EResult result_code = {method_name}({', '.join(call_args)});")
+        r_body_lines.append(f"\tEOS_EResult result_code = {method_name}({', '.join(call_args)});")
         if not has_str_result_with_result_code_out:
-            r_define_lines.append("\tEOS::_set_last_result_code(result_code);")
+            r_body_lines.append("\tEOS::_set_last_result_code(result_code);")
     elif return_type == "void" or return_type == "Signal" or need_out_to_ret:
-        r_define_lines.append(f"\t{method_name}({', '.join(call_args)});")
+        r_body_lines.append(f"\t{method_name}({', '.join(call_args)});")
     elif return_type == "Ref<EOSNotification>":
-        r_define_lines.append(f"\tauto notification_id = {method_name}({', '.join(call_args)});")
+        r_body_lines.append(f"\tauto notification_id = {method_name}({', '.join(call_args)});")
     else:
-        r_define_lines.append(f"\tauto ret = {method_name}({', '.join(call_args)});")
-    r_define_lines += after_call_lines
+        r_body_lines.append(f"\tauto ret = {method_name}({', '.join(call_args)});")
+    r_body_lines += after_call_lines
     if method_name == "EOS_Platform_Create":
-        r_define_lines.append("\treturn EOS_EResult::EOS_Success;")
+        r_body_lines.append("\treturn EOS_EResult::EOS_Success;")
     elif is_handle_type(decay_eos_type(info.return_type)):
         if not for_file_transfer:
             gd_handle_class: str = convert_handle_class_name(decayed_return_type)
-            r_define_lines.append(f"\treturn HandleCache::get<{decayed_return_type}, {gd_handle_class}>(return_handle);")
+            r_body_lines.append(f"\treturn HandleCache::get<{decayed_return_type}, {gd_handle_class}>(return_handle);")
         else:
-            r_define_lines.append("\tret->set_handle(return_handle);")
-            r_define_lines.append("\tHandleCache::put(return_handle, ret);")
-            r_define_lines.append("\treturn ret;")
+            r_body_lines.append("\tret->set_handle(return_handle);")
+            r_body_lines.append("\tHandleCache::put(return_handle, ret);")
+            r_body_lines.append("\treturn ret;")
     elif len(packed_result_type):
         if info.return_type == "EOS_EResult":
-            r_define_lines.append("\tret->result_code = result_code;")
-        r_define_lines.append("\treturn ret;")
+            r_body_lines.append("\tret->result_code = result_code;")
+        r_body_lines.append("\treturn ret;")
     elif len(remapped_return_type):
         if not any(line.strip().startswith("return ") for line in after_call_lines):
-            r_define_lines.append("\treturn ret;")
+            r_body_lines.append("\treturn ret;")
         additional_doc.append("If the return value is null, please use [method EOS.get_last_result_code] to check the error.\n")
     elif return_type == "EOS_EResult":
-        r_define_lines.append("\treturn result_code;")
+        r_body_lines.append("\treturn result_code;")
     elif return_type == "Signal":
-        r_define_lines.append(f'\treturn Signal(this, SNAME("{callback_signal}"));')
+        if typed_ok:
+            # 与其它方法体行同缩进：写完后会统一再缩进一级。
+            r_body_lines.append("\tif constexpr (EmitSignal) {")
+            r_body_lines.append(f'\t\treturn Signal(this, SNAME("{callback_signal}"));')
+            r_body_lines.append("\t}")
+        else:
+            r_body_lines.append(f'\treturn Signal(this, SNAME("{callback_signal}"));')
         additional_doc.append(f"Return signal [signal {callback_signal}].\n")
     elif return_type.startswith("BitField"):
-        r_define_lines.append(f"\treturn _EXPAND_TO_GODOT_VAL_FLAGS({return_type}, ret);")
+        r_body_lines.append(f"\treturn _EXPAND_TO_GODOT_VAL_FLAGS({return_type}, ret);")
     elif return_type != "void":
-        r_define_lines.append(f"\treturn _EXPAND_TO_GODOT_VAL({return_type}, ret);")
+        r_body_lines.append(f"\treturn _EXPAND_TO_GODOT_VAL({return_type}, ret);")
 
-    r_define_lines.append("}")
+    if typed_ok:
+        # 内联进头文件：方法体整体再缩进一级，最后补闭合括号。
+        head: list[str] = r_body_lines[define_start:]
+        body: list[str] = []
+        for ln in head[2:]:
+            # `{}` 提前返回在 <false> 实例里是 void，必须换成随 EmitSignal 变化的辅助。
+            if plain_return_type == "Signal":
+                ln = ln.replace(", {});", ", fail_return<EmitSignal>());")
+                ln = ln.replace(", {}, (", ", fail_return<EmitSignal>(), (")
+                ln = ln.replace(") return {};", ") return fail_return<EmitSignal>();")
+            body.append("\t" + ln if ln else ln)
+        r_body_lines[define_start:] = head[:2] + body + ["\t}"]
+    else:
+        r_body_lines.append("}")
 
     bind_args_text: str = ", ".join(bind_args)
     if len(bind_args_text):
@@ -922,7 +1101,17 @@ def _gen_method(
         default_val_arg = ", " + ", ".join(bind_def_vals)
 
     bind_prefix: str = "ClassDB::bind_static_method(get_class_static(), " if static else "ClassDB::bind_method("
-    r_bind_lines.append(f'\t{bind_prefix}D_METHOD("{snake_method_name}"{bind_args_text}), &{handle_klass}::{snake_method_name}{default_val_arg});')
+    # 有回调的方法生成了 template <bool EmitSignal>，取地址会产生歧义；
+    # 绑定必须指向非模板的 _emit 包装函数。
+    if nontemplate_sig:
+        method_ptr = f"&{handle_klass}::{snake_method_name}<true>"
+    elif len(log_cb_arg_name) and generate_config.generate_typed_callable_bindings:
+        # 静态日志回调也有同名模板重载，需显式指定指针类型消歧。
+        log_ptr_sig: str = f"{return_type.replace('class ', '')} (*)(const Callable &)"
+        method_ptr = f"static_cast<{log_ptr_sig}>(&{handle_klass}::{snake_method_name})"
+    else:
+        method_ptr = f"&{handle_klass}::{snake_method_name}"
+    r_bind_lines.append(f'\t{bind_prefix}D_METHOD("{snake_method_name}"{bind_args_text}), {method_ptr}{default_val_arg});')
 
     insert_doc_method(
         handle_klass,
@@ -941,14 +1130,14 @@ def _gen_callback(
     r_bind_signal_lines: list[str],
     for_gen_signal_binding: bool = False,
     for_notification: bool = False,
+    emit_param: bool = True,
 ) -> str:
     infos = get_callback_infos(callback_type)
     method = convert_method_name(method, handle) if len(method) else method
     handle = convert_handle_class_name(handle)
 
-    if not len(infos.args) == 1:
-        if callback_type not in ["EOS_PlayerDataStorage_OnWriteFileDataCallback"]:
-            print_stack_and_exit(f"[handle_generator] 回调 '{callback_type}' 的参数数量不为1，无法生成回调代码")
+    if len(infos.args) != 1 and callback_type not in ["EOS_PlayerDataStorage_OnWriteFileDataCallback"]:
+        print_stack_and_exit(f"[handle_generator] 回调 '{callback_type}' 的参数数量不为1，无法生成回调代码")
 
     arg: Arg = infos.args[0]
     arg_type: str = arg.type
@@ -964,14 +1153,14 @@ def _gen_callback(
         gd_cb_info_type: str = remap_type(decayed_arg_type, arg_name).removeprefix("Ref<").removesuffix(">")
         ret: str = ""
         if callback_type == "EOS_IntegratedPlatform_OnUserPreLogoutCallback":
-            ret = f'_EOS_USER_PRE_LOGOUT_CALLBACK({arg_type}, data, "{signal_name}", {gd_cb_info_type})'
+            ret = f'_EOS_USER_PRE_LOGOUT_CALLBACK({'EmitSignal, ' if emit_param else 'true, '}{arg_type}, data, "{signal_name}", {gd_cb_info_type})'
         elif len(return_type):
             if for_gen_signal_binding:
                 return ""
             print_stack_and_exit(f"[handle_generator] 回调 '{callback_type}' 具有非空返回类型 '{return_type}'，不支持生成信号绑定")
         else:
             if not for_notification:
-                ret = f'_EOS_METHOD_CALLBACK({arg_type}, data, "{signal_name}", {gd_cb_info_type})'
+                ret = f'_EOS_METHOD_CALLBACK({'EmitSignal, ' if emit_param else 'true, '}{arg_type}, data, "{signal_name}", {gd_cb_info_type})'
             else:
                 ret = f"_EOS_NOTIFY_CALLBACK({arg_type}, data, {gd_cb_info_type})"
 
@@ -996,7 +1185,7 @@ def _gen_callback(
             print_stack_and_exit(f"[handle_generator] 展开式回调 '{callback_type}' 具有非空返回类型 '{return_type}'，不支持生成信号绑定")
         else:
             if not for_notification:
-                ret = f'\n\t\t_EOS_METHOD_CALLBACK_EXPANDED({arg_type}, data, "{signal_name}"'
+                ret = f'\n\t\t_EOS_METHOD_CALLBACK_EXPANDED({'EmitSignal, ' if emit_param else 'true, '}{arg_type}, data, "{signal_name}"'
             else:
                 ret = f"\n\t\t_EOS_NOTIFY_CALLBACK_EXPANDED({arg_type}, data"
 

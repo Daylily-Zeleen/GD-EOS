@@ -243,7 +243,7 @@ def _gen_struct(
             bind_lines.append(f"\t_BIND_PROP_BITFIELD({snake_field_name}, {bitfield_owner}, {convert_enum_type(type)})")
             setget_declare_lines.append(f"\t_DECLARE_SETGET_FLAGS({snake_field_name})")
             setget_define_lines.append(f"_DEFINE_SETGET_FLAGS({typename}, {snake_field_name})")
-            member_lines.append(f"\tBitField<{type}> {snake_field_name}{{{type}{{}}}};")
+            member_lines.append(f"\tBitField<{type}> {snake_field_name}{{int64_t({type}{{}})}};")
         elif is_enum_type(type):
             enum_owner: str = get_enum_owned_interface(type)
             bind_lines.append(f"\t_BIND_PROP_ENUM({snake_field_name}, {enum_owner}, {convert_enum_type(type)})")
@@ -281,6 +281,21 @@ def _gen_struct(
             setget_declare_lines.append(f"\t_DECLARE_SETGET({snake_field_name})")
             setget_define_lines.append(f"_DEFINE_SETGET({typename}, {snake_field_name})")
             member_lines.append(f"\t{remapped_type} {snake_field_name}{{ {get_api_latest_macro(struct_type)} }};")
+        elif is_callback_type(decayed_type):
+            # 回调字段：setter 提供 Callable + 可调用体 + 成员函数指针三种形式
+            cb_infos = get_callback_infos(decayed_type)
+            cb_ret_raw: str = cb_infos.return_type or "void"
+            cb_ret: str = remap_type(cb_ret_raw, "") if cb_ret_raw != "void" else "void"
+            if cb_ret != "void" and (is_enum_type(cb_ret) or is_enum_flags_type(cb_ret)):
+                cb_ret = "int64_t"
+            cb_arg_raw: str = decay_eos_type(cb_infos.args[0].type)
+            cb_arg_mapped: str = remap_type(cb_arg_raw, "").removeprefix("Ref<").removesuffix(">")
+            cb_arg_sig: str = f"const Ref<{cb_arg_mapped}> &"
+            bind_lines.append(f"\t_BIND_PROP_CALLBACK({snake_field_name})")
+            setget_declare_lines.append(
+                f"\t_DECLARE_SETGET_CALLBACK({snake_field_name}, {cb_ret}, {cb_arg_sig})"
+            )
+            member_lines.append(f"\tCallable {snake_field_name}{{}};")
         else:
             bind_lines.append(f"\t_BIND_PROP({snake_field_name})")
             setget_declare_lines.append(f"\t_DECLARE_SETGET({snake_field_name})")
