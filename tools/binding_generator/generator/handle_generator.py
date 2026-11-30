@@ -911,6 +911,7 @@ def _gen_method(
                 typed_params.append(bare)
                 typed_args.append(p_name)
 
+        # 重载 1：可退化为静态函数指针的可调用体
         r_declare_lines.append("")
         r_declare_lines.append("\ttemplate <typename F>")
         r_declare_lines.append(f"\tstd::enable_if_t<{_typed_cb_enable_if(callable_ret, typed_lambda_sig)}, {typed_ret}>")
@@ -920,6 +921,31 @@ def _gen_method(
             r_declare_lines.append(f"\t\t{snake_method_name}<false>({', '.join(typed_args)});")
         else:
             r_declare_lines.append(f"\t\treturn {snake_method_name}<false>({', '.join(typed_args)});")
+        r_declare_lines.append("\t}")
+
+        # 重载 2：Object 派生类指针 + 成员函数指针
+        dynamic_params: list[str] = []
+        dynamic_args: list[str] = []
+        for idx, decl in enumerate(declare_args):
+            bare: str = decl.rsplit(" =", 1)[0]
+            p_name: str = "p_" + bare.rsplit("p_", 1)[1].strip().rstrip("&").strip() if "p_" in bare else ""
+            if idx == typed_cb_pos:
+                dynamic_params.append("T *p_object, C p_method")
+                dynamic_args.append("delegate")
+            else:
+                dynamic_params.append(bare)
+                dynamic_args.append(p_name)
+        r_declare_lines.append("")
+        r_declare_lines.append("\ttemplate <typename T, typename C>")
+        r_declare_lines.append(
+            f"\tstd::enable_if_t<std::is_base_of_v<Object, T>, {typed_ret}>"
+        )
+        r_declare_lines.append(f"\t{snake_method_name}({', '.join(dynamic_params)}) {{")
+        r_declare_lines.append(f"\t\tconst Callable delegate = to_member_callable_typed<{callable_ret}, {typed_lambda_sig}>(p_object, p_method);")
+        if typed_ret == "void":
+            r_declare_lines.append(f"\t\t{snake_method_name}<false>({', '.join(dynamic_args)});")
+        else:
+            r_declare_lines.append(f"\t\treturn {snake_method_name}<false>({', '.join(dynamic_args)});")
         r_declare_lines.append("\t}")
 
     if need_handle_null_check:
