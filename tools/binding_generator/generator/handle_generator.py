@@ -509,6 +509,9 @@ def _make_notify_code(
                 "LocalUserId",
                 "EOS_ProductUserId" if decayed_callback_type == "EOS_Connect_OnLoginStatusChangedCallback" else "EOS_EpicAccountId",
             )
+            # 目标宏没有 EmitSignal 形参，先剥掉首参再改宏名
+            cb = cb.replace("_EOS_METHOD_CALLBACK(true, ", "_EOS_METHOD_CALLBACK(")
+            cb = cb.replace("_EOS_METHOD_CALLBACK(EmitSignal, ", "_EOS_METHOD_CALLBACK(")
             cb = cb.replace(
                 "_EOS_METHOD_CALLBACK(",
                 f"_CODE_SNIPPET_LOGIN_STATUS_CHANGED_CALLBACK({gd_id_type}, ",
