@@ -296,11 +296,6 @@
 
 该仓库仍未稳定，接口命名可能在后续版本中发生改变。
 
-## TODO
-
-1. 检测废弃成员代替目前生成器中的硬编码。
-2. 为c++开发者生成类型化的回调接口（代替直接使用Callable）。
-
 ## 其他
 
 1. 感谢Delano Lourenco。目前的Godot多人网络机制是基于该仓库[epic-online-servies-godot](https://github.com/3ddelano/epic-online-services-godot)实现。

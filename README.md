@@ -295,11 +295,6 @@ The following manual steps are kept only for reference, or for setups that do no
 
 This repo is lack of testing. The name of Apis may be changed in later version.
 
-## TODO
-
-1. Detect deprecated members instead of hard coding.
-2. Generate typed callback apis for c++ user.
-
 ## Others
 
 1. Thanks to Delano Lourenco.The Godot multiplayer mechanism is base on [epic-online-servies-godot](https://github.com/3ddelano/epic-online-services-godot).
