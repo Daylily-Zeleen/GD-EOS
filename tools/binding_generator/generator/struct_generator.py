@@ -3,13 +3,15 @@
 from binding_generator.config import eos_data_class_h_file, generate_config
 from binding_generator.context import (
     struct2additional_method_requirements,
+    structs,
+    variant_unions,
 )
 from binding_generator.doc.doc_processor import (
     insert_doc_class_brief,
     insert_doc_class_description,
     insert_doc_property,
 )
-from binding_generator.models import Arg, Struct, StructField
+from binding_generator.models import Arg, Struct, StructField, VariantUnionInfo
 from binding_generator.utils.common import assert_condition, print_stack_and_exit
 from binding_generator.utils.naming import (
     convert_enum_type,
@@ -29,6 +31,7 @@ from binding_generator.utils.type import (
     get_gd_type_of_local_user_id,
     get_login_interface_of_local_user_id,
     get_str_arr_element_type,
+    is_ambiguous_int_union,
     is_api_version_field,
     is_arr_field,
     is_audio_frames_type,
@@ -120,6 +123,60 @@ def gen_structs(
     remove_backslash_of_last_line(lines)
     lines.append("")
     return lines
+
+
+def _gen_union_flag_override(struct_type: str, field: str, snake_field_name: str) -> list[str]:
+    # 联合体同时含句柄与整数成员时，Variant::INT 有两个可能含义。
+    # 转换函数本身不做取舍（保持与 SDK 无关的通用实现），
+    # 而是在本结构体的 set_to_eos 里、转换之后按 int_at_client_handle 覆盖结果。
+    field_type: str = structs[struct_type].fields[field].type
+    if not is_ambiguous_int_union(field_type):
+        return []
+
+    info: VariantUnionInfo | None = variant_unions.get(f"{struct_type}.{field}")
+    if info is None:
+        print_stack_and_exit(f"[struct_generator] 找不到联合体信息: {struct_type}.{field}")
+
+    handle_field: str | None = None
+    handle_member: str | None = None
+    int_member: str | None = None
+    for vf in info.fields:
+        if vf.c_type == "EOS_AntiCheatCommon_ClientHandle":
+            handle_field = vf.union_field_name
+            handle_member = vf.enum_member
+        elif vf.c_type in {"int32_t", "uint32_t", "int64_t", "uint64_t"}:
+            int_member = vf.enum_member
+    if handle_field is None or handle_member is None or int_member is None:
+        return []
+
+    type_field: str = info.type_field_name
+    return [
+        f"\tif (p_data.{type_field} == {info.enum_type}::{int_member} && int_at_client_handle) {{",
+        f"\t\tp_data.{type_field} = {info.enum_type}::{handle_member};",
+        f"\t\tp_data.{field}.{handle_field} = ::godot::eos::int_to_handle<decltype(p_data.{field}.{handle_field})>({snake_field_name});",
+        "\t}",
+    ]
+
+
+def _gen_union_flag_readback(struct_type: str, field: str) -> list[str]:
+    # 反向：EOS 返回的枚举已经指明是句柄还是整数，回填给 int_at_client_handle，
+    # 使用户读到的 param_value 与标记自洽。
+    field_type: str = structs[struct_type].fields[field].type
+    if not is_ambiguous_int_union(field_type):
+        return []
+
+    info: VariantUnionInfo | None = variant_unions.get(f"{struct_type}.{field}")
+    if info is None:
+        print_stack_and_exit(f"[struct_generator] 找不到联合体信息: {struct_type}.{field}")
+
+    handle_member: str | None = None
+    for vf in info.fields:
+        if vf.c_type == "EOS_AntiCheatCommon_ClientHandle":
+            handle_member = vf.enum_member
+    if handle_member is None:
+        return []
+
+    return [f"\tint_at_client_handle = p_origin.{info.type_field_name} == {info.enum_type}::{handle_member};"]
 
 
 def _gen_struct(
@@ -302,6 +359,14 @@ def _gen_struct(
             setget_define_lines.append(f"_DEFINE_SETGET({typename}, {snake_field_name})")
             member_lines.append(f"\t{remapped_type} {snake_field_name}{{}};")
 
+        # 联合体同时含 EOS 句柄与其它整数成员时，Variant::INT 有两个可能含义，
+        # 附带一个开关让用户指明：int_at_client_handle 为 true 时按句柄处理。
+        if type.startswith("Union") and is_variant_union_type(type, field) and is_ambiguous_int_union(type):
+            bind_lines.append("\t_BIND_PROP_BOOL(int_at_client_handle)")
+            setget_declare_lines.append("\t_DECLARE_SETGET_BOOL(int_at_client_handle)")
+            setget_define_lines.append(f"_DEFINE_SETGET_BOOL({typename}, int_at_client_handle)")
+            member_lines.append("\tbool int_at_client_handle{};")
+
         insert_doc_property(typename, snake_field_name, fields[field].doc)
 
     if struct_type == "EOS_PlayerDataStorage_WriteFileDataCallbackInfo":
@@ -418,6 +483,7 @@ def _gen_struct(
             elif field_type.startswith("Union"):
                 if is_variant_union_type(field_type, field):
                     r_structs_cpp.append(f"\t_FROM_EOS_FIELD_VARIANT_UNION({snake_case_field}, p_origin.{field});")
+                    r_structs_cpp += _gen_union_flag_readback(struct_type, field)
                 else:
                     r_structs_cpp.append(f"\t_FROM_EOS_FIELD_METRICS_ACCOUNT_ID_UNION({snake_case_field}, p_origin.{field});")
             elif is_handle_arr_type(field_type, ""):
@@ -502,6 +568,7 @@ def _gen_struct(
                 elif field_type.startswith("Union"):
                     if is_variant_union_type(field_type, field):
                         r_structs_cpp.append(f"\t_TO_EOS_FIELD_VARIANT_UNION(p_data.{field}, {snake_field_name});")
+                        r_structs_cpp += _gen_union_flag_override(struct_type, field, snake_field_name)
                     else:
                         r_structs_cpp.append(f"\t_TO_EOS_FIELD_METRICS_ACCOUNT_ID_UNION(p_data.{field}, {snake_field_name});")
                 elif is_handle_arr_type(field_type, ""):
