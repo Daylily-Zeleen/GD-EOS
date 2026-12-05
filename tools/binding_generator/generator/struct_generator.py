@@ -1,6 +1,6 @@
 # 结构体代码生成器
 
-from binding_generator.config import eos_data_class_h_file, generate_config
+from binding_generator.config import eos_struct_h_file, generate_config
 from binding_generator.context import (
     struct2additional_method_requirements,
     structs,
@@ -36,6 +36,7 @@ from binding_generator.utils.type import (
     is_arr_field,
     is_audio_frames_type,
     is_callback_type,
+    is_callback_info_type,
     is_client_data_field,
     is_enum_flags_type,
     is_enum_type,
@@ -87,7 +88,7 @@ def gen_structs(
     lines.append(f"#include <{types_include_file}>")
     lines.append("#include <godot_cpp/classes/ref_counted.hpp>")
     lines.append("")
-    lines.append(f"#include <{eos_data_class_h_file}>")
+    lines.append(f"#include <{eos_struct_h_file}>")
     lines.append("")
     if len(additional_include_lines):
         lines += additional_include_lines
@@ -389,7 +390,17 @@ def _gen_struct(
         bind_lines.append(f'\tClassDB::bind_static_method(get_class_static(), D_METHOD("make", "key", "value"), &{typename}::make);')
 
     lines: list[str] = [""]
-    base_class: str = "EOSIntegratedPlatformInitOptions" if is_integrated_platform_init_option_type(struct_type) else "EOSDataClass"
+    base_class: str = ""
+    if is_integrated_platform_init_option_type(struct_type):
+        # 特例
+        base_class = "EOSIntegratedPlatformInitOptions"
+    elif is_callback_info_type(struct_type):
+        base_class = "EOSCallbackInfo"
+    elif struct_type.endswith("Options"):
+        base_class = "EOSOptions"
+    else:
+        # 其他嵌套于 Options 或 CallbackInfo 中的结构体
+        base_class = "EOSStruct"
     lines.append(f"class {typename} : public {base_class} {{")
     lines.append(f"\tGDCLASS({typename}, {base_class})")
     lines.append("")

@@ -6,8 +6,8 @@
 
 namespace godot::eos {
 
-class EOSDataClass : public RefCounted {
-    GDCLASS(EOSDataClass, RefCounted)
+class EOSStruct : public RefCounted {
+    GDCLASS(EOSStruct, RefCounted)
 
     static bool is_valid_prop(const Dictionary &p_prop) {
         return ((int64_t)(p_prop["usage"]) & PROPERTY_USAGE_STORAGE) != 0 &&
@@ -26,8 +26,26 @@ public:
     Dictionary to_dict() const;
 };
 
-class EOSIntegratedPlatformInitOptions : public EOSDataClass {
-    GDCLASS(EOSIntegratedPlatformInitOptions, EOSDataClass)
+class EOSPackedResult : public EOSStruct {
+    GDCLASS(EOSPackedResult, EOSStruct)
+protected:
+    static void _bind_methods() {}
+};
+
+class EOSCallbackInfo : public EOSStruct {
+    GDCLASS(EOSCallbackInfo, EOSStruct)
+protected:
+    static void _bind_methods() {}
+};
+
+class EOSOptions : public EOSStruct {
+    GDCLASS(EOSOptions, EOSStruct)
+protected:
+    static void _bind_methods() {}
+};
+
+class EOSIntegratedPlatformInitOptions : public EOSOptions {
+    GDCLASS(EOSIntegratedPlatformInitOptions, EOSOptions)
 
 protected:
     static void _bind_methods() {}

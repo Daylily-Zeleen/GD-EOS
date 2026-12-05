@@ -982,6 +982,14 @@ def get_callback_infos(callback_type: str) -> Callback:
     print_stack_and_exit(f"[type] 未知的回调类型: '{callback_type}'")
 
 
+def is_callback_info_type(decayed_eos_type: str) -> bool:
+    for infos in handles.values():
+        callbacks: dict[str, Callback] = infos.callbacks
+        for cb in callbacks.values():
+            if decay_eos_type(cb.args[0].type) == decayed_eos_type: return True
+    return False
+
+
 def is_base_handle_type(handle_type: str) -> bool:
     return handle_type in ["EOS", "EOS_HAntiCheatCommon"]
 
@@ -990,9 +998,9 @@ def get_base_class(handle_type: str) -> str:
     if handle_type.startswith("EOS_HAntiCheat") and handle_type != "EOS_HAntiCheatCommon":
         return convert_handle_class_name("EOS_HAntiCheatCommon")
     elif "EOS" == handle_type or "EOS_HAntiCheatCommon" == handle_type or handle_type.removeprefix("EOS_H") in interfaces:
-        return "Object"
+        return "EOSInterfaces"
     else:
-        return "RefCounted"
+        return "EOSHandle"
 
 
 from binding_generator.utils.common import assert_condition, print_stack_and_exit  # noqa: E402

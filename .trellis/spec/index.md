@@ -82,8 +82,10 @@ These hold across every layer. Violating them is a bug even if the code compiles
 4. **Every optional EOS module compiles out cleanly.** Generated files are
    wrapped in `#ifndef EOS_<MODULE>_DISABLED`. Hand-written code that touches a
    module must use the same guard.
-5. **EOS handles are not exposed to GDScript as raw pointers.** They are wrapped
-   in `Ref<>`-managed classes. See [C++ runtime](./cpp/index.md).
+5. **EOS handles are not exposed to GDScript as raw pointers.** Normally they are
+   wrapped in `Ref<>`-managed classes deriving from `EOSHandle`. The single
+   exception is `EOS_AntiCheatCommon_ClientHandle`, a "pure handle" exposed as a
+   plain integer. See [C++ runtime](./cpp/index.md).
 
 ---
 
