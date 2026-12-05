@@ -555,6 +555,20 @@ def is_pure_handle_type(type: str) -> bool:
     return type in ["EOS_AntiCheatCommon_ClientHandle"]
 
 
+def is_ambiguous_int_union(type: str) -> bool:
+    # 联合体里既有 EOS 句柄、又有其它整数成员时，
+    # Variant::INT 无法区分用户想表达的是句柄还是普通整数。
+    if not type.startswith("Union"):
+        return False
+    parsed: dict[str, str] = _parse_union_type_string(type)
+    if "EOS_AntiCheatCommon_ClientHandle" not in parsed.values():
+        return False
+    int_like: int = sum(
+        1 for c_type in parsed.values() if c_type in {"int32_t", "uint32_t", "int64_t", "uint64_t"}
+    )
+    return int_like > 0
+
+
 def is_variant_union_type(type: str, field: str) -> bool:
     return type.startswith("Union") and field != "AccountId"
 

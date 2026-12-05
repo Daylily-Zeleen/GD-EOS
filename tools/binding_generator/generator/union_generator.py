@@ -22,8 +22,13 @@ _BASIC_C_TYPE_RULES: dict[str, tuple[str, str, str]] = {
         "r_str_cache = String(p_gd).utf8(); p_union.{field} = r_str_cache.size() == 1 ? nullptr : r_str_cache.ptr();",
         "return String::utf8(p_union.{field});",
     ),
-    # 特殊句柄类型 - 保持硬编码，因为它有独特的访问模式 (->)
-    "EOS_AntiCheatCommon_ClientHandle": ("Variant::OBJECT", "p_union.{field} = Object::cast_to<Object>(p_gd);", "return Object::cast_to<Object>(p_union->{field});"),
+    # EOS_AntiCheatCommon_ClientHandle 在 SDK 里是 void*，但与结构体字段保持一致，
+    # 一律用 handle_int_t 以整数形式暴露。
+    "EOS_AntiCheatCommon_ClientHandle": (
+        "Variant::INT",
+        "p_union.{field} = ::godot::eos::int_to_handle<decltype(p_union.{field})>(p_gd);",
+        "return ::godot::eos::handle_to_int(p_union.{field});",
+    ),
 }
 
 _GODOT_TYPE_RULES: dict[str, tuple[str, str, str]] = {
@@ -150,15 +155,19 @@ def _group_by_union_type() -> list[tuple[str, VariantUnionInfo]]:
 # ─── 生成 variant_to_eos_union ───────────────────────────────────────────
 
 
-def _gen_variant_to_eos_switch(info: VariantUnionInfo) -> list[str]:
-    # 为一个枚举类型生成 variant→eos 方向的 switch 分支
+def _alias_name(info: VariantUnionInfo) -> str:
+    # 每个匿名联合体一个具名别名，避免函数签名里反复出现 decltype(...)
+    return f"_VU_{info.struct_name}_{info.union_field_name}"
+
+
+def _gen_variant_to_eos_cases(info: VariantUnionInfo) -> list[str]:
+    # 为一个联合体生成 variant→eos 方向的 switch 分支
     #
-    # 对于 variant_to_eos_union，每个 Variant 类型只生成一个 case
-    # （C++ switch 不允许重复的 case 标签）
+    # 每个 Variant 类型只生成一个 case（C++ switch 不允许重复的 case 标签），
+    # 同类型多个字段时按 _C_TYPE_PRIORITY 选一个。
     lines: list[str] = []
 
-    # 按 Variant 类型分组字段，保留 c_type 用于优先级选择
-    # variant_type → [(enum_member, to_eos_expr, c_type)]
+    # variant_type → [(enum_member, to_eos_line, c_type)]
     variant_groups: dict[str, list[tuple[str, str, str]]] = {}
 
     for vf in info.fields:
@@ -167,17 +176,13 @@ def _gen_variant_to_eos_switch(info: VariantUnionInfo) -> list[str]:
             print(f"[union_generator] 警告: C 类型 '{vf.c_type}' 没有映射规则 (枚举成员: {vf.enum_member})")
             continue
         variant_type, to_eos_expr, _ = rule
-        to_eos_line = to_eos_expr.format(field=vf.union_field_name)
-        if variant_type not in variant_groups:
-            variant_groups[variant_type] = []
-        variant_groups[variant_type].append((vf.enum_member, to_eos_line, vf.c_type))
+        variant_groups.setdefault(variant_type, []).append(
+            (vf.enum_member, to_eos_expr.format(field=vf.union_field_name), vf.c_type)
+        )
 
     for variant_type, members in variant_groups.items():
-        # 选择优先的成员（C 类型优先级最高）
-        selected_member = max(members, key=lambda m: _C_TYPE_PRIORITY.get(m[2], 0))
-        enum_member, to_eos_line, _ = selected_member
+        enum_member, to_eos_line, _ = max(members, key=lambda m: _C_TYPE_PRIORITY.get(m[2], 0))
 
-        # 生成 case 标签
         if variant_type == "Variant::STRING":
             for svt in _STRING_VARIANT_TYPES:
                 lines.append(f"        case {svt}:")
@@ -193,35 +198,62 @@ def _gen_variant_to_eos_switch(info: VariantUnionInfo) -> list[str]:
         lines.append(f"            {to_eos_line}")
         lines.append("        } break;")
 
-    lines.append("        default: {")
-    lines.append('            ERR_PRINT(vformat("Unsupport variant", Variant::get_type_name(p_gd.get_type())));')
-    lines.append("        } break;")
-
     return lines
 
 
-# ─── 生成 eos_union_to_variant ───────────────────────────────────────────
-
-
-def _gen_eos_to_variant_switch(info: VariantUnionInfo) -> list[str]:
-    # 为一个枚举类型生成 eos→variant 方向的 switch 分支
+def _gen_eos_to_variant_cases(info: VariantUnionInfo) -> list[str]:
+    # 为一个联合体生成 eos→variant 方向的 switch 分支
     lines: list[str] = []
 
     for vf in info.fields:
         rule = _find_rule(vf.c_type)
         if rule is None:
             continue
-        _, _, to_variant_expr = rule
-        to_variant_line = to_variant_expr.format(field=vf.union_field_name)
-
         lines.append(f"        case {info.enum_type}::{vf.enum_member}: {{")
-        lines.append(f"            {to_variant_line}")
+        lines.append(f"            {rule[2].format(field=vf.union_field_name)}")
         lines.append("        } break;")
 
-    lines.append("        default: {")
-    lines.append(f'            ERR_FAIL_V_MSG({{}}, vformat("Unsupported {info.enum_type}: ", (int)p_union_type));')
-    lines.append("        } break;")
+    return lines
 
+
+# ─── 按联合体生成特化 ─────────────────────────────────────────────
+
+
+def _gen_codec_spec(info: VariantUnionInfo) -> list[str]:
+    # 生成一个联合体对应的 _UnionCodec 偏特化
+    #
+    # 必须是偏特化而非全特化：全特化的成员函数体会被急切实例化，
+    # 未使用到的组合也会参与编译。多一个 Placeholder 形参后，
+    # 每个特化都是偏特化，成员函数体只在被调用时实例化。
+    alias: str = _alias_name(info)
+    enum_ty: str = info.enum_type
+    lines: list[str] = [
+        "template <void *Placeholder>",
+        f"struct _UnionCodec<{enum_ty}, {alias}, Placeholder> {{",
+        f"    static void to_eos(const Variant &p_gd, {alias} &p_union, {enum_ty} &r_union_type, CharString &r_str_cache) {{",
+        "        switch (p_gd.get_type()) {",
+    ]
+    lines += _gen_variant_to_eos_cases(info)
+    lines += [
+        "        default: {",
+        '            ERR_PRINT(vformat("Unsupport variant", Variant::get_type_name(p_gd.get_type())));',
+        "        } break;",
+        "        }",
+        "    }",
+        "",
+        f"    static Variant to_variant(const {alias} &p_union, {enum_ty} p_union_type) {{",
+        "        switch (p_union_type) {",
+    ]
+    lines += _gen_eos_to_variant_cases(info)
+    lines += [
+        "        default: {",
+        f'            ERR_FAIL_V_MSG({{}}, vformat("Unsupported {enum_ty}: ", (int)p_union_type));',
+        "        } break;",
+        "        }",
+        "    }",
+        "};",
+        "",
+    ]
     return lines
 
 
@@ -242,60 +274,28 @@ def gen_variant_union_conversions() -> str:
 
     groups: list[tuple[str, VariantUnionInfo]] = _group_by_union_type()
 
-    # 生成 variant_to_eos_union
-    _build_variant_to_eos_union(lines, groups)
+    # 主模板只声明。第三个形参让下方每个特化成为偏特化，
+    # 未被调用的组合既不实例化、也不参与编译。
+    lines.append("template <typename UnionType, typename EOSUnion, void *Placeholder = nullptr>")
+    lines.append("struct _UnionCodec;")
     lines.append("")
 
-    # 生成 eos_union_to_variant
-    _build_eos_to_variant(lines, groups)
+    # 对外接口保持普通函数，实参类型由调用方推导
+    lines.append("template <typename UnionType, typename EOSUnion>")
+    lines.append("inline void variant_to_eos_union(const Variant &p_gd, EOSUnion &p_union, UnionType &r_union_type, CharString &r_str_cache) {")
+    lines.append("    _UnionCodec<UnionType, EOSUnion>::to_eos(p_gd, p_union, r_union_type, r_str_cache);")
+    lines.append("}")
     lines.append("")
+    lines.append("template <typename UnionType, typename EOSUnion>")
+    lines.append("inline Variant eos_union_to_variant(const EOSUnion &p_union, UnionType p_union_type) {")
+    lines.append("    return _UnionCodec<UnionType, EOSUnion>::to_variant(p_union, p_union_type);")
+    lines.append("}")
+    lines.append("")
+
+    for _, info in groups:
+        lines.append(f"// {info.struct_name}::{info.union_field_name}")
+        lines.append(f"using {_alias_name(info)} = decltype({info.struct_name}::{info.union_field_name});")
+        lines.append("")
+        lines += _gen_codec_spec(info)
 
     return "\n".join(lines)
-
-
-def _build_variant_to_eos_union(lines: list[str], groups: list[tuple[str, VariantUnionInfo]]):
-    # 生成 variant_to_eos_union 函数
-    union_type_list = [f"std::is_same_v<std::decay_t<EOSUnion>, {expr}>" for expr, _ in groups]
-    sfinae_cond = " || ".join(union_type_list)
-
-    lines.append(f"template <typename EOSUnion, typename UnionType, std::enable_if_t<{sfinae_cond}> *_dummy = nullptr>")
-    lines.append("inline void variant_to_eos_union(const Variant &p_gd, EOSUnion &p_union, UnionType &r_union_type, CharString &r_str_cache) {")
-
-    first = True
-    for union_expr, info in groups:
-        if_condition = "if constexpr" if first else "} else if constexpr"
-        first = False
-
-        switch_lines = _gen_variant_to_eos_switch(info)
-
-        lines.append(f"    {if_condition} (std::is_same_v<std::decay_t<EOSUnion>, {union_expr}>) {{")
-        lines.append("        switch (p_gd.get_type()) {")
-        lines += switch_lines
-        lines.append("        }")
-
-    lines.append("    }")
-    lines.append("}")
-
-
-def _build_eos_to_variant(lines: list[str], groups: list[tuple[str, VariantUnionInfo]]):
-    # 生成 eos_union_to_variant 函数
-    union_type_list = [f"std::is_same_v<std::decay_t<EOSUnion>, {expr}>" for expr, _ in groups]
-    sfinae_cond = " || ".join(union_type_list)
-
-    lines.append(f"template <typename EOSUnion, typename UnionType, std::enable_if_t<{sfinae_cond}> *_dummy = nullptr>")
-    lines.append("inline Variant eos_union_to_variant(const EOSUnion &p_union, UnionType p_union_type) {")
-
-    first = True
-    for union_expr, info in groups:
-        if_condition = "if constexpr" if first else "} else if constexpr"
-        first = False
-
-        switch_lines = _gen_eos_to_variant_switch(info)
-
-        lines.append(f"    {if_condition} (std::is_same_v<std::decay_t<EOSUnion>, {union_expr}>) {{")
-        lines.append("        switch (p_union_type) {")
-        lines += switch_lines
-        lines.append("        }")
-
-    lines.append("    }")
-    lines.append("}")

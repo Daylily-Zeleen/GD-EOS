@@ -190,6 +190,7 @@
 3. `XxxAttributeData` 的 `Key` 字段传输到远端时会被转为大写，因此你不应该使用小写字符作为键。
 4. 不建议使用1.16.1及以下的SDK（1.16.2修复了大量的bug）。
 5. 只有第一个使用`EOSConnect` 接口登录的用户能够正常使用 `EOSMultiplayerPeer` 与 `EOSMultiplayerMediator`（EOS SDK 允许同时登录多个账户，你可以随处见到需要传入 `local_user_id` 的 API，用以确定是哪个用户调用接口）。
+6. `EOS_AntiCheatCommon_ClientHandle` 一律按普通整数处理。唯一需要注意的是 `EOSAntiCheatCommon_LogEventParamPair.ParamValue`：它的联合体既有 `ClientHandle` 成员、又有普通整数成员，单凭一个整数无法判断你想表达哪一种。因此该结构体额外提供 `int_at_client_handle` 属性：给 `param_value` 赋值时，若该值是客户端句柄就把 `int_at_client_handle` 置为 `true`，若是普通整数则保持 `false`。读回时该属性同样告诉你当前生效的是哪一种含义。
 
 ## 安卓导出
 
