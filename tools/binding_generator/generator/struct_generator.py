@@ -1,6 +1,6 @@
 # 结构体代码生成器
 
-from binding_generator.config import eos_data_class_h_file, generate_config
+from binding_generator.config import eos_struct_h_file, generate_config
 from binding_generator.context import (
     struct2additional_method_requirements,
     structs,
@@ -88,7 +88,7 @@ def gen_structs(
     lines.append(f"#include <{types_include_file}>")
     lines.append("#include <godot_cpp/classes/ref_counted.hpp>")
     lines.append("")
-    lines.append(f"#include <{eos_data_class_h_file}>")
+    lines.append(f"#include <{eos_struct_h_file}>")
     lines.append("")
     if len(additional_include_lines):
         lines += additional_include_lines
@@ -400,7 +400,7 @@ def _gen_struct(
         base_class = "EOSOptions"
     else:
         # 其他嵌套于 Options 或 CallbackInfo 中的结构体
-        base_class = "EOSDataClass"
+        base_class = "EOSStruct"
     lines.append(f"class {typename} : public {base_class} {{")
     lines.append(f"\tGDCLASS({typename}, {base_class})")
     lines.append("")

@@ -11,7 +11,7 @@ gen_dir = os.path.join(project_root, "gd_eos/gen/")
 gen_include_dir = os.path.join(gen_dir, "include")
 gen_src_dir = os.path.join(gen_dir, "src")
 
-eos_data_class_h_file = "core/eos_data_class.h"
+eos_struct_h_file = "core/eos_struct.h"
 
 
 # 结构体展开阈值（运行时可变，通过 generate_config 对象共享）

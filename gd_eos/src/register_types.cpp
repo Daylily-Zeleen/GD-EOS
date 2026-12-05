@@ -14,7 +14,7 @@ void initialize_gdeos_module(ModuleInitializationLevel p_level) {
     }
 
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSNotification);
-    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSDataClass);
+    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSStruct);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSOptions);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSCallbackInfo);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSPackedResult);

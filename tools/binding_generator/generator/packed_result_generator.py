@@ -49,7 +49,7 @@ def gen_packed_results(
     ret: bool = False
     r_h_lines.append("#pragma once")
     r_h_lines.append("")
-    r_h_lines.append("#include <core/eos_data_class.h>")
+    r_h_lines.append("#include <core/eos_struct.h>")
     r_h_lines.append(f"#include <{types_include_file}>")
     r_h_lines.append(f"#include <structs/{file_base_name + '.structs.h'}>")
     r_h_lines.append("")

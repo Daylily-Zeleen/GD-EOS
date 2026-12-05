@@ -4,7 +4,7 @@
 
 > How EOS `EOS_EResult` + out-parameter APIs become a single Godot object.
 
-**Scope**: `gd_eos/include/core/eos_data_class.h`,
+**Scope**: `gd_eos/include/core/eos_struct.h`,
 `tools/binding_generator/generator/packed_result_generator.py`,
 `tools/binding_generator/generator/handle_generator.py::_make_packed_result`,
 and everything under `gd_eos/gen/{include,src}/packed_results/`.
@@ -65,7 +65,7 @@ Special cases **bypass** the result class and return a converted value directly
 | `void` + exactly 1 out-param | that value |
 | `void` + 2 out-params that are `(char*, int32_t*)` or `(void*, int32_t*)` | `String` / `PackedByteArray` |
 | `EOS_EResult` + 1 out-param that is a handle (non-array) | `Ref<<HandleClass>>` (e.g. `Ref<EOSProductUserId>`), error logged via `ERR_FAIL_COND_V_MSG` |
-| `EOS_EResult` + 1 out-param that is a struct | `Ref<EOSStruct>` |
+| `EOS_EResult` + 1 out-param that is a struct | `Ref<<StructClass>>` (derives from `EOSStruct`) |
 | `EOS_EResult` + 1 `char*` out-param | `String` |
 | `EOS_EResult` + 2 out-params `(char*, int32_t*\|uint32_t*)` where the second is named `...Length` | `String` |
 
@@ -88,7 +88,7 @@ The property type is chosen by the generator's `elif` chain:
 | C type | Property type | Bind macro |
 |---|---|---|
 | `EOS_H*` handle | `Ref<<HandleClass>>` deriving from `EOSHandle` | `_BIND_PROP_OBJ` |
-| struct / struct-ptr | `Ref<EOSStruct>` | `_BIND_PROP_OBJ` |
+| struct / struct-ptr | `Ref<<StructClass>>` (derives from `EOSStruct`) | `_BIND_PROP_OBJ` |
 | enum | `EOS<E>` | `_BIND_PROP_ENUM` |
 | enum flags | `BitField<E>` | `_BIND_PROP_BITFIELD` |
 | `EOS_Bool` | `bool` | `_BIND_PROP_BOOL` |

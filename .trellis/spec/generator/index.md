@@ -178,8 +178,8 @@ predicate from a new site, pass the struct name when you have it.
 4. **Prefix every diagnostic with the module name** in brackets. This is how the
    team locates which generator broke.
 5. **Generated headers include their own dependencies.** Each `*.structs.h` emits
-   `<core/eos_data_class.h>` and the matching EOS `_types.h`; each
-   `*.packed_results.h` emits `<core/eos_data_class.h>` (where `EOSPackedResult`
+   `<core/eos_struct.h>` and the matching EOS `_types.h`; each
+   `*.packed_results.h` emits `<core/eos_struct.h>` (where `EOSPackedResult`
    now lives) plus the matching `.structs.h`; each `*.handles.h` emits
    `<core/eos_handle.h>`. Do not rely on transitive includes.
 
@@ -330,7 +330,7 @@ elif is_callback_info_type(struct_type):
 elif struct_type.endswith("Options"):
     base_class = "EOSOptions"
 else:
-    base_class = "EOSDataClass"
+    base_class = "EOSStruct"
 ```
 
 ```python
@@ -346,7 +346,7 @@ def get_base_class(handle_type: str) -> str:
 Hierarchy:
 
 ```
-EOSDataClass  (RefCounted)  ─┬─ EOSOptions ── EOSIntegratedPlatformInitOptions
+EOSStruct  (RefCounted)  ─┬─ EOSOptions ── EOSIntegratedPlatformInitOptions
                              ├─ EOSCallbackInfo
                              └─ EOSPackedResult
 EOSHandle     (RefCounted)
@@ -374,7 +374,7 @@ Rules:
   false on derived types, which silently breaks `Object::cast_to<T>()` and
   `Variant::OBJECT` checks.
 - `EOSPackedResult` used to live in its own header (`core/eos_packed_result.h`).
-  It now lives in `core/eos_data_class.h`, and
+  It now lives in `core/eos_struct.h`, and
   `packed_result_generator` includes that header instead. Do not reintroduce a
   separate `eos_packed_result.h`.
 
