@@ -174,8 +174,6 @@ def gen_files(file_base_name: str, infos: FileInfo):
             structs_cpp_lines.append(f"#include <interfaces/{'eos_common_interface.h'}>")
 
         additional_include_lines: list[str] = []
-        if file_base_name.startswith("eos_anticheat"):
-            additional_include_lines.append("#include <core/eos_anticheatcommon_client.h>")
         structs_h_lines: list[str] = gen_structs(
             file_base_name,
             eos_types_header,

@@ -16,10 +16,10 @@ gd_eos/                      # runtime GDExtension (ships to players)
 ├── include/
 │   ├── core/                # shared infrastructure, no EOS module ownership
 │   │   ├── utils.h          # ~1000 lines of macros + templates (the heart of the project)
-│   │   ├── eos_data_class.h # EOSDataClass base + to_dict()
-│   │   ├── eos_packed_result.h
-│   │   ├── eos_notification.h
-│   │   └── eos_anticheatcommon_client.h
+│   │   ├── eos_data_class.h # EOSDataClass / EOSOptions / EOSCallbackInfo / EOSPackedResult
+│   │   ├── eos_handle.h     # EOSHandle base for every non-interface handle
+│   │   ├── eos_interface.h  # EOSInterfaces base for interface singletons
+│   │   └── eos_notification.h
 │   ├── eos_multiplayer_peer.h
 │   └── eos_packet_peer_mediator.h
 ├── src/
@@ -101,6 +101,28 @@ When GDScript needs to hold a handle it cannot keep a `Ref<>` for (e.g. inside a
 
 For EOS structs with a handle as a plain member. See
 `gd_eos/include/core/utils.h`.
+
+Currently only `EOS_AntiCheatCommon_ClientHandle` is classified as a
+"pure handle" (`utils/type.py::is_pure_handle_type`, an explicit one-entry list).
+It has **no wrapper class at all** — it is exposed to GDScript as a plain
+integer everywhere, through `_FROM_EOS_FIELD_PURE_HANDLE` /
+`_TO_EOS_FIELD_PURE_HANDLE` for struct fields and through `handle_int_t` for
+method arguments. A former wrapper class `EOSAntiCheatCommon_Client` was deleted;
+do not reintroduce one without also removing `is_pure_handle_type` and the
+corresponding branches in `struct_generator` / `handle_generator` /
+`packed_result_generator`.
+
+**Integer/union ambiguity.** `EOS_AntiCheatCommon_LogEventParamPair.ParamValue`
+is a union holding both a `ClientHandle` and ordinary integer members, so a
+plain integer cannot express which one is meant. The generator therefore adds an
+`int_at_client_handle` boolean property to that one struct and emits the
+direction decision into **that struct's own `set_to_eos` / `set_from_eos`**, not
+into the shared `variant_to_eos_union`. Keep it that way: the generic union
+conversion must stay free of per-struct semantics, otherwise every new SDK
+union with the same ambiguity forces another parameter through
+`variant_to_eos_union`, `to_eos_data_union`, and `_TO_EOS_FIELD_VARIANT_UNION`.
+The trigger is generic (`utils/type.py::is_ambiguous_int_union` — a union with
+both a ClientHandle and integer members), not a hardcoded struct name.
 
 ---
 
@@ -277,6 +299,27 @@ Failure mode if you forget: the default build succeeds, but a user building with
 - **`EOSDataClass` is the base for all EOS-mirrored data** and provides
   `to_dict()`. Derive from it (not `RefCounted`) for anything that mirrors an
   EOS struct.
+- **Base-class hierarchy for generated types.** The generator picks the base
+  from the EOS type name (`tools/binding_generator/utils/type.py::get_base_class`
+  for handles/interfaces, `generator/struct_generator.py::_gen_struct` for
+  structs). Do not hand-pick a different base in a generator branch:
+
+  | Generated type | Base | Chosen by |
+  |---|---|---|
+  | Interface singleton (`EOSPlatform`, `EOSAntiCheatCommon`, …) | `EOSInterfaces` | `get_base_class` when the handle is `EOS`/`EOS_HAntiCheatCommon`/an interface name |
+  | Ordinary handle (`EOSProductUserId`, `EOSEcom_HTransaction`, …) | `EOSHandle` | `get_base_class` fallback |
+  | Struct ending in `Options` | `EOSOptions` | `_gen_struct` |
+  | CallbackInfo struct (union arg of any callback) | `EOSCallbackInfo` | `is_callback_info_type` |
+  | `EOSIntegratedPlatform_*InitOptions` | `EOSIntegratedPlatformInitOptions` | `is_integrated_platform_init_option_type` |
+  | `*Result` packed result | `EOSPackedResult` | `packed_result_generator` |
+  | Any other nested struct | `EOSDataClass` | `_gen_struct` fallback |
+
+  `EOSOptions` / `EOSCallbackInfo` / `EOSPackedResult` all derive from
+  `EOSDataClass`, and `EOSIntegratedPlatformInitOptions` derives from
+  `EOSOptions`. `EOSHandle` / `EOSInterfaces` are separate roots
+  (`RefCounted` / `Object`). Every one of them is registered as an abstract
+  class in `gd_eos/src/register_types.cpp`; adding a new root without
+  registering it there makes `is_class()` checks on derived types fail.
 - **`_notification`**: use `NOTIFICATION_POSTINITIALIZE` for deferred setup that
   needs the full node tree (see `_EOS_PLATFORM_SETUP_TICK` at
   `gd_eos/include/core/utils.h:905`, which connects `process_frame` to

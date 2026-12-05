@@ -1,5 +1,7 @@
 #include <eos_interfaces.h>
 
+#include <core/eos_handle.h>
+
 #if !defined(EOS_P2P_DISABLED) && !defined(EOS_CONNECT_DISABLED)
 #include "eos_packet_peer_mediator.h"
 #endif // !defined(EOS_P2P_DISABLED) && !defined(EOS_CONNECT_DISABLED)
@@ -13,12 +15,11 @@ void initialize_gdeos_module(ModuleInitializationLevel p_level) {
 
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSNotification);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSDataClass);
-    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSIntegratedPlatformInitOptions);
+    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSOptions);
+    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSCallbackInfo);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSPackedResult);
-
-#if !defined(EOS_ANTICHEATCLIENT_DISABLED) || !defined(EOS_ANTICHEATSERVER_DISABLED)
-    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSAntiCheatCommon_Client);
-#endif // !defined(EOS_ANTICHEATCLIENT_DISABLED) || !defined(EOS_ANTICHEATSERVER_DISABLED)
+    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSHandle);
+    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSIntegratedPlatformInitOptions);
 
     REGISTER_EOS_CLASSES()
     REGISTER_EOS_SINGLETONS()

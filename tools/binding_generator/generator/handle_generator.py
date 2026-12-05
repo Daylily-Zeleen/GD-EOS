@@ -115,7 +115,7 @@ def gen_handles(
 
     h_lines: list[str] = ["#pragma once"]
 
-    h_lines.append("#include <godot_cpp/classes/ref_counted.hpp>")
+    h_lines.append("#include <core/eos_handle.h>")
     h_lines.append("")
     if len(additional_include_lines):
         h_lines += additional_include_lines
@@ -326,6 +326,9 @@ def gen_handle(
         r_cpp_lines.append("")
 
     ret: list[str] = []
+    if base_class == "EOSInterfaces":
+        ret.append("#include <core/eos_interface.h>")
+
     if need_notification_header:
         ret.append("#include <core/eos_notification.h>")
 
@@ -842,7 +845,6 @@ def _gen_method(
             bind_args.append(f'"{snake_name}"')
             call_args.append(f"to_eos_type<gd_arg_t<{remap_type(type, name)}>, {type}>(p_{snake_name})")
         i += 1
-
 
     typed_ok: bool = False
     typed_lambda_sig: str = ""

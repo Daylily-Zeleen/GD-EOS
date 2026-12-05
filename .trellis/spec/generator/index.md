@@ -178,8 +178,17 @@ predicate from a new site, pass the struct name when you have it.
 4. **Prefix every diagnostic with the module name** in brackets. This is how the
    team locates which generator broke.
 5. **Generated headers include their own dependencies.** Each `*.structs.h` emits
-   `<core/eos_data_class.h>` and the matching EOS `_types.h`. Do not rely on
-   transitive includes.
+   `<core/eos_data_class.h>` and the matching EOS `_types.h`; each
+   `*.packed_results.h` emits `<core/eos_data_class.h>` (where `EOSPackedResult`
+   now lives) plus the matching `.structs.h`; each `*.handles.h` emits
+   `<core/eos_handle.h>`. Do not rely on transitive includes.
+
+   One deliberate exception: sub-interface headers (`eos_anticheatclient_interface.h`,
+   `eos_anticheatserver_interface.h`) get `EOSInterfaces` transitively through
+   `eos_anticheatcommon_interface.h`, because they derive from
+   `EOSAntiCheatCommon` rather than directly from `EOSInterfaces`. They compile
+   only because of that include graph — if you ever change the AntiCheat
+   interface hierarchy, re-check those two.
 
 ### Determinism — mandatory
 
@@ -217,6 +226,16 @@ In C++ **these are the same type**. But the anonymous unions differ:
 | `EOS_Lobby_AttributeData` | `AsInt64, AsDouble, AsBool, AsUtf8` |
 | `EOS_Sessions_AttributeData` | `AsInt64, AsDouble, AsBool, AsUtf8` |
 | `EOS_AntiCheatClient_PersistentSettingValue` | `AsInt64, AsBool, AsUtf8` — **no `AsDouble`** |
+| `EOS_AntiCheatCommon_LogEventParamPair` | `ClientHandle, String, UInt32, Int32, UInt64, Int64, Vec3f, Quat, Float` |
+
+`EOS_AntiCheatCommon_ClientHandle` is a `void*` in the SDK, but
+`union_generator._BASIC_C_TYPE_RULES` maps it to `Variant::INT` through
+`int_to_handle` / `handle_to_int`, matching how every struct field of that type
+is exposed. Mapping it to `Variant::OBJECT` — as it once was — produced an
+`Object*` where EOS expects an opaque handle. Because that direction
+(`to_variant`) for `LogEventParamPair` is never instantiated (the struct has no
+`from_eos`), the mismatch and a `p_union->` typo both survived until the
+per-union specializations were introduced.
 
 Therefore dispatch **must not** be keyed on the enum. The current implementation
 dispatches on the union's own type:
@@ -236,6 +255,128 @@ predicate that is not an enum typedef. Note also that
 `eos_presence_localized_types.h` — the emitted `.inl` references
 `decltype(...)` of it, so the header must be reachable (it is, via
 `core/utils.h`).
+
+### Emission shape: one partial specialization per union
+
+The `.inl` does **not** emit one big template function with an `if constexpr`
+chain. It emits a primary declaration plus one `_UnionCodec` partial
+specialization per union:
+
+```cpp
+template <typename UnionType, typename EOSUnion, void *Placeholder = nullptr>
+struct _UnionCodec;
+
+template <void *Placeholder>
+struct _UnionCodec<EOS_ELobbyAttributeType, _VU_EOS_Lobby_AttributeData_Value, Placeholder> {
+    static void to_eos(...);
+    static Variant to_variant(...);
+};
+```
+
+`variant_to_eos_union` / `eos_union_to_variant` stay plain forwarding functions.
+
+The `void *Placeholder` parameter is load-bearing, not decorative:
+
+- A **function** template cannot be partially specialized, and a **full**
+  specialization's body is compiled eagerly — even if never called. An unused
+  full specialization containing a broken expression fails the build.
+- A class-template **partial** specialization's member function bodies are only
+  instantiated on use, so an unused union cannot break the build.
+
+Consequence: an unsupported (enum, union) pair is a **link error at the call
+site** rather than silently falling through. And a bug in an unused union's
+branch stays latent until something instantiates it — this is exactly how the
+`p_union->{field}` typo survived: `EOSAntiCheatCommon_LogEventParamPair` has no
+`from_eos`, so its `to_variant` was never instantiated. When you change a union
+rule, grep for the struct's `_FROM_EOS_FIELD_VARIANT_UNION` usage to know
+whether the reverse direction is actually compiled.
+
+### Per-struct ambiguity never goes into the shared conversion
+
+`EOS_AntiCheatCommon_LogEventParamPair.ParamValue` holds both a
+`ClientHandle` and ordinary integers, and both map to `Variant::INT`, so the
+variant alone cannot express intent. The `int_at_client_handle` flag is emitted
+**into that struct's own `set_to_eos` / `set_from_eos`**, after/before the
+generic conversion:
+
+```python
+# struct_generator.py
+def _gen_union_flag_override(struct_type, field, snake_field_name) -> list[str]: ...
+def _gen_union_flag_readback(struct_type, field) -> list[str]: ...
+```
+
+Both derive the handle field, enum member and type-field name from
+`variant_unions["<Struct>.<Field>"]`, and both are gated on
+`is_ambiguous_int_union()` — a generic predicate, not a struct-name check.
+
+**Do not add parameters to `variant_to_eos_union` / `to_eos_data_union` /
+`_TO_EOS_FIELD_VARIANT_UNION` for this.** They are shared by every union; a
+per-struct flag there makes every future SDK ambiguity another parameter in the
+common path. This was tried and reverted.
+
+---
+
+## Base Class Selection
+
+`generator/struct_generator.py::_gen_struct` decides the base of every generated
+struct; `utils/type.py::get_base_class` decides it for handles and interfaces.
+
+```python
+base_class = ""
+if is_integrated_platform_init_option_type(struct_type):
+    base_class = "EOSIntegratedPlatformInitOptions"
+elif is_callback_info_type(struct_type):
+    base_class = "EOSCallbackInfo"
+elif struct_type.endswith("Options"):
+    base_class = "EOSOptions"
+else:
+    base_class = "EOSDataClass"
+```
+
+```python
+def get_base_class(handle_type: str) -> str:
+    if handle_type.startswith("EOS_HAntiCheat") and handle_type != "EOS_HAntiCheatCommon":
+        return convert_handle_class_name("EOS_HAntiCheatCommon")
+    elif "EOS" == handle_type or "EOS_HAntiCheatCommon" == handle_type or handle_type.removeprefix("EOS_H") in interfaces:
+        return "EOSInterfaces"
+    else:
+        return "EOSHandle"
+```
+
+Hierarchy:
+
+```
+EOSDataClass  (RefCounted)  ─┬─ EOSOptions ── EOSIntegratedPlatformInitOptions
+                             ├─ EOSCallbackInfo
+                             └─ EOSPackedResult
+EOSHandle     (RefCounted)
+EOSInterfaces (Object)
+```
+
+Rules:
+
+- `struct_type.endswith("Options")` is a **name heuristic**, and it currently
+  holds for the whole SDK: no `*CallbackInfo` ends in `Options`, and every
+  `EOS_*_Options` struct is an input-parameter struct. If the SDK ever ships a
+  `Result` or `CallbackInfo` whose name ends in `Options`, the order of the
+  branches (`is_callback_info_type` before `endswith("Options")`) decides it —
+  keep callback detection ahead of the suffix test.
+- `is_callback_info_type()` scans **every callback of every handle** on each
+  call. It is `O(handles × callbacks)` per struct and is currently called once
+  per struct, i.e. quadratic over the SDK. It is fast enough today (~1.8 s
+  end-to-end generation) because callbacks are a small fraction of the parse,
+  but if generation time regresses, cache the set of callback arg types once
+  instead of rescanning.
+- Every base class must be registered as an abstract class in
+  `gd_eos/src/register_types.cpp`. `EOSOptions`, `EOSCallbackInfo`,
+  `EOSPackedResult`, `EOSHandle` and `EOSIntegratedPlatformInitOptions` are all
+  registered there. A base missing from that list makes `is_class()` return
+  false on derived types, which silently breaks `Object::cast_to<T>()` and
+  `Variant::OBJECT` checks.
+- `EOSPackedResult` used to live in its own header (`core/eos_packed_result.h`).
+  It now lives in `core/eos_data_class.h`, and
+  `packed_result_generator` includes that header instead. Do not reintroduce a
+  separate `eos_packed_result.h`.
 
 ---
 

@@ -36,6 +36,7 @@ from binding_generator.utils.type import (
     is_arr_field,
     is_audio_frames_type,
     is_callback_type,
+    is_callback_info_type,
     is_client_data_field,
     is_enum_flags_type,
     is_enum_type,
@@ -389,7 +390,17 @@ def _gen_struct(
         bind_lines.append(f'\tClassDB::bind_static_method(get_class_static(), D_METHOD("make", "key", "value"), &{typename}::make);')
 
     lines: list[str] = [""]
-    base_class: str = "EOSIntegratedPlatformInitOptions" if is_integrated_platform_init_option_type(struct_type) else "EOSDataClass"
+    base_class: str = ""
+    if is_integrated_platform_init_option_type(struct_type):
+        # 特例
+        base_class = "EOSIntegratedPlatformInitOptions"
+    elif is_callback_info_type(struct_type):
+        base_class = "EOSCallbackInfo"
+    elif struct_type.endswith("Options"):
+        base_class = "EOSOptions"
+    else:
+        # 其他嵌套于 Options 或 CallbackInfo 中的结构体
+        base_class = "EOSDataClass"
     lines.append(f"class {typename} : public {base_class} {{")
     lines.append(f"\tGDCLASS({typename}, {base_class})")
     lines.append("")
