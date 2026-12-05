@@ -116,6 +116,10 @@ def gen_handles(
     h_lines: list[str] = ["#pragma once"]
 
     h_lines.append("#include <core/eos_handle.h>")
+
+    # typed 模式下，带本地用户校验的方法体会内联进头文件
+    if generate_config.generate_typed_callable_bindings:
+        h_lines.append("#include <interfaces/eos_common_interface.h>")
     h_lines.append("")
     if len(additional_include_lines):
         h_lines += additional_include_lines
@@ -594,6 +598,12 @@ def _gen_method(
     if return_type != "void":
         if return_type == "EOS_EResult":
             invalid_arg_return_val = "EOS_EResult::EOS_InvalidParameters"
+        elif generate_config.generate_typed_callable_bindings and method_name in (
+            "EOS_PlayerDataStorage_ReadFile",
+            "EOS_PlayerDataStorage_WriteFile",
+            "EOS_TitleStorage_ReadFile",
+        ):
+            invalid_arg_return_val = f"{remap_type(return_type, 'Request')}()"
         else:
             invalid_arg_return_val = "{}"
 
@@ -675,10 +685,13 @@ def _gen_method(
                     )
                     call_args.append("callback")
                 else:
-                    # 开关开启时方法体内联进头文件，模板可见 EmitSignal；
-                    # 关闭时方法体在 .cpp，首参固定为 true（沿用原有发信号行为）。
+                    # 只有返回 Signal 的方法会生成 <bool EmitSignal> 模板并内联进头文件，
+                    # 此时回调宏首参取 EmitSignal；其余情况函数里没有该标识符，固定为 true。
+                    emit_signal_param: bool = (
+                        generate_config.generate_typed_callable_bindings and return_type == "Signal"
+                    )
                     call_args.append(
-                        f"{_gen_callback(decayed_type, handle_type, method_name, [], False, return_type == 'Ref<EOSNotification>', emit_param=generate_config.generate_typed_callable_bindings)}"
+                        f"{_gen_callback(decayed_type, handle_type, method_name, [], False, return_type == 'Ref<EOSNotification>', emit_param=emit_signal_param)}"
                     )
 
                 bind_def_vals.append("DEFVAL(Callable())")
@@ -903,6 +916,7 @@ def _gen_method(
             r_declare_lines.append(f"\t\treturn {call_expr};")
             r_declare_lines.append("\t}")
 
+    typed_overload_lines: list[str] = []
     if typed_ok and typed_lambda_sig:
         typed_params: list[str] = []
         typed_args: list[str] = []
@@ -917,16 +931,17 @@ def _gen_method(
                 typed_args.append(p_name)
 
         # 重载 1：可退化为静态函数指针的可调用体
-        r_declare_lines.append("")
-        r_declare_lines.append("\ttemplate <typename F>")
-        r_declare_lines.append(f"\tstd::enable_if_t<{_typed_cb_enable_if(callable_ret, typed_lambda_sig)}, {typed_ret}>")
-        r_declare_lines.append(f"\t{snake_method_name}({', '.join(typed_params)}) {{")
-        r_declare_lines.append(f"\t\tconst Callable delegate = to_static_callable<{callable_ret}, {typed_lambda_sig}>(std::forward<F>(p_delegate));")
+        typed_overload_lines.append("")
+        typed_overload_lines.append("\ttemplate <typename F>")
+        typed_overload_lines.append(f"\tstd::enable_if_t<{_typed_cb_enable_if(callable_ret, typed_lambda_sig)}, {typed_ret}>")
+        typed_overload_lines.append(f"\t{snake_method_name}({', '.join(typed_params)}) {{")
+        typed_overload_lines.append(f"\t\tconst Callable delegate = to_static_callable<{callable_ret}, {typed_lambda_sig}>(std::forward<F>(p_delegate));")
+        call_suffix: str = "<false>" if return_type.replace("class ", "") == "Signal" else ""
         if typed_ret == "void":
-            r_declare_lines.append(f"\t\t{snake_method_name}<false>({', '.join(typed_args)});")
+            typed_overload_lines.append(f"\t\t{snake_method_name}{call_suffix}({', '.join(typed_args)});")
         else:
-            r_declare_lines.append(f"\t\treturn {snake_method_name}<false>({', '.join(typed_args)});")
-        r_declare_lines.append("\t}")
+            typed_overload_lines.append(f"\t\treturn {snake_method_name}{call_suffix}({', '.join(typed_args)});")
+        typed_overload_lines.append("\t}")
 
         # 重载 2：Object 派生类指针 + 成员函数指针
         dynamic_params: list[str] = []
@@ -940,18 +955,19 @@ def _gen_method(
             else:
                 dynamic_params.append(bare)
                 dynamic_args.append(p_name)
-        r_declare_lines.append("")
-        r_declare_lines.append("\ttemplate <typename T, typename C>")
-        r_declare_lines.append(
+        typed_overload_lines.append("")
+        typed_overload_lines.append("\ttemplate <typename T, typename C>")
+        typed_overload_lines.append(
             f"\tstd::enable_if_t<std::is_base_of_v<Object, T>, {typed_ret}>"
         )
-        r_declare_lines.append(f"\t{snake_method_name}({', '.join(dynamic_params)}) {{")
-        r_declare_lines.append(f"\t\tconst Callable delegate = to_member_callable_typed<{callable_ret}, {typed_lambda_sig}>(p_object, p_method);")
+        typed_overload_lines.append(f"\t{snake_method_name}({', '.join(dynamic_params)}) {{")
+        typed_overload_lines.append(f"\t\tconst Callable delegate = to_member_callable_typed<{callable_ret}, {typed_lambda_sig}>(p_object, p_method);")
+        call_suffix_dyn: str = "<false>" if return_type.replace("class ", "") == "Signal" else ""
         if typed_ret == "void":
-            r_declare_lines.append(f"\t\t{snake_method_name}<false>({', '.join(dynamic_args)});")
+            typed_overload_lines.append(f"\t\t{snake_method_name}{call_suffix_dyn}({', '.join(dynamic_args)});")
         else:
-            r_declare_lines.append(f"\t\treturn {snake_method_name}<false>({', '.join(dynamic_args)});")
-        r_declare_lines.append("\t}")
+            typed_overload_lines.append(f"\t\treturn {snake_method_name}{call_suffix_dyn}({', '.join(dynamic_args)});")
+        typed_overload_lines.append("\t}")
 
     if need_handle_null_check:
         if len(invalid_arg_return_val):
@@ -978,8 +994,10 @@ def _gen_method(
     if typed_ok:
         # 返回类型随 EmitSignal 推导：true -> Signal，false -> void，
         # 因此 <false> 实例完全不构造 Signal。
-        decl_ret: str = "auto" if plain_return_type == "Signal" else plain_return_type
-        r_body_lines.append("\ttemplate <bool EmitSignal = true>")
+        is_signal_return: bool = plain_return_type == "Signal"
+        decl_ret: str = "auto" if is_signal_return else plain_return_type
+        if is_signal_return:
+            r_body_lines.append("\ttemplate <bool EmitSignal = true>")
         r_body_lines.append(f"\t{decl_ret} {snake_method_name}({', '.join(declare_args_with_defaults)}) {{")
     else:
         r_body_lines.append(f"{plain_return_type} {handle_klass}::{snake_method_name}({', '.join(declare_args)}) {{")
@@ -1082,16 +1100,19 @@ def _gen_method(
 
     if typed_ok:
         # 内联进头文件：方法体整体再缩进一级，最后补闭合括号。
+        head_len: int = 2 if plain_return_type == "Signal" else 1
         head: list[str] = r_body_lines[define_start:]
         body: list[str] = []
-        for ln in head[2:]:
+        for ln in head[head_len:]:
             # `{}` 提前返回在 <false> 实例里是 void，必须换成随 EmitSignal 变化的辅助。
             if plain_return_type == "Signal":
                 ln = ln.replace(", {});", ", fail_return<EmitSignal>());")
                 ln = ln.replace(", {}, (", ", fail_return<EmitSignal>(), (")
                 ln = ln.replace(") return {};", ") return fail_return<EmitSignal>();")
             body.append("\t" + ln if ln else ln)
-        r_body_lines[define_start:] = head[:2] + body + ["\t}"]
+        r_body_lines[define_start:] = head[:head_len] + body + ["\t}"]
+        # 主模板必须先于两个 typed 重载声明
+        r_body_lines += typed_overload_lines
     else:
         r_body_lines.append("}")
 
@@ -1106,7 +1127,12 @@ def _gen_method(
     # 有回调的方法生成了 template <bool EmitSignal>，取地址会产生歧义；
     # 绑定必须指向非模板的 _emit 包装函数。
     if nontemplate_sig:
-        method_ptr = f"&{handle_klass}::{snake_method_name}<true>"
+        # 只有 Signal 返回类型的方法生成了 <bool EmitSignal> 模板；
+        # 其余带回调但返回其它类型的方法是普通函数（或需 static_cast 消歧）。
+        if return_type.replace("class ", "") == "Signal":
+            method_ptr = f"&{handle_klass}::{snake_method_name}<true>"
+        else:
+            method_ptr = f"static_cast<{nontemplate_sig}>(&{handle_klass}::{snake_method_name})"
     elif len(log_cb_arg_name) and generate_config.generate_typed_callable_bindings:
         # 静态日志回调也有同名模板重载，需显式指定指针类型消歧。
         log_ptr_sig: str = f"{return_type.replace('class ', '')} (*)(const Callable &)"
