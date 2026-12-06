@@ -6,14 +6,17 @@ using namespace godot;
 using namespace godot::eos;
 
 namespace {
-static const StringName &sn_received{ "received" };
+const StringName &sn_received() {
+    static const StringName ret{ "received" };
+    return ret;
+}
 }
 
 void EOSNotification::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_callback"), static_cast<void (EOSNotification::*)(const Callable &)>(&EOSNotification::set_callback));
     ClassDB::bind_method(D_METHOD("get_callback"), &EOSNotification::get_callback);
     ADD_PROPERTY(PropertyInfo(Variant::CALLABLE, "callback"), "set_callback", "get_callback");
-    ADD_SIGNAL(MethodInfo(sn_received, PropertyInfo(Variant::NIL, "args")));
+    ADD_SIGNAL(MethodInfo(sn_received(), PropertyInfo(Variant::NIL, "args")));
 }
 
 EOSNotification::~EOSNotification() {
@@ -36,9 +39,9 @@ void EOSNotification::set_callback(const Callable &p_callback) {
 }
 
 Signal EOSNotification::to() {
-    return Signal(this, sn_received);
+    return Signal(this, sn_received());
 }
 
 void EOSNotification::emit_received(const Variant &p_args) {
-    emit_signal(sn_received, p_args);
+    emit_signal(sn_received(), p_args);
 }
