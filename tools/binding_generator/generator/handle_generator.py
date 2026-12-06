@@ -823,7 +823,7 @@ def _gen_method(
                     after_call_lines.append("\tif (result_code == EOS_EResult::EOS_Success) {")
                     if is_struct_type(decayed_type):
                         call_args.append(f"&{name}")
-                        after_call_lines.append("\t\tret.instantiate();")
+                        after_call_lines.append(f"\t\tret = EOSStruct::create<{remapped_return_type.removeprefix('Ref<').removesuffix('>')}>();")
                         if type.endswith("**"):
                             prepare_lines.append(f"\t{decayed_type} *{name}{{}};")
                             after_call_lines.append(f"\t\tret->set_from_eos(*{name});")
@@ -1496,7 +1496,7 @@ def _make_packed_result(
 
     header_lines: list[str] = []
     if pack_result:
-        header_lines.append(f"\tRef<{packed_result_type}> ret; ret.instantiate();")
+        header_lines.append(f"\tRef<{packed_result_type}> ret = EOSStruct::create<{packed_result_type}>();")
 
     str_retry_lines: list[str] = []
     body_lines: list[str] = []
@@ -1524,21 +1524,21 @@ def _make_packed_result(
                 r_prepare_lines.append(f"\t{decayed_type} *{arg_name}{{ nullptr }};")
                 r_call_args.append(f"&{arg_name}")
                 if pack_result:
-                    body_lines.append(f"{acl_indents}ret->{snake_name}.instantiate(); ret->{snake_name}->set_from_eos(*{arg_name});")
+                    body_lines.append(f"{acl_indents}ret->{snake_name} = EOSStruct::create<{remap_type(decayed_type, arg_name).removeprefix('Ref<').removesuffix('>')}>(); ret->{snake_name}->set_from_eos(*{arg_name});")
                     body_lines.append(f"{acl_indents}{decayed_type}_Release({arg_name});")
                 else:
                     return_type: str = remap_type(decayed_type, arg_name)
                     r_return_type_if_convert_to_return.append(f"Ret<{return_type}>")
-                    body_lines.append(f"{acl_indents}Ret<{return_type}> ret; ret.instantiate(); ret->set_from_eos(*{arg_name});")
+                    body_lines.append(f"{acl_indents}Ret<{return_type}> ret = EOSStruct::create<{return_type}>(); ret->set_from_eos(*{arg_name});")
                     body_lines.append(f"{acl_indents}{decayed_type}_Release({arg_name});")
             else:
                 r_prepare_lines.append(f"\t{decayed_type} {arg_name};")
                 r_call_args.append(f"&{arg_name}")
                 if pack_result:
-                    body_lines.append(f"{acl_indents}ret->{snake_name}.instantiate(); ret->{snake_name}->set_from_eos({arg_name});")
+                    body_lines.append(f"{acl_indents}ret->{snake_name} = EOSStruct::create<{convert_to_struct_class(decayed_type)}>(); ret->{snake_name}->set_from_eos({arg_name});")
                 else:
                     r_return_type_if_convert_to_return.append(f"Ret<{convert_to_struct_class(decayed_type)}>")
-                    body_lines.append(f"{acl_indents}Ret<{convert_to_struct_class(decayed_type)}> ret; ret.instantiate(); ret->set_from_eos({arg_name});")
+                    body_lines.append(f"{acl_indents}Ret<{convert_to_struct_class(decayed_type)}> ret = EOSStruct::create<{convert_to_struct_class(decayed_type)}>(); ret->set_from_eos({arg_name});")
         elif is_socket_id_type(decayed_type, arg_name):
             r_prepare_lines.append(f"\t{decayed_type} {arg_name};")
             r_call_args.append(f"&{arg_name}")
