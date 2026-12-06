@@ -81,8 +81,14 @@ func _ready() -> void:
 	EOSP2P.set_relay_control(EOSP2P.RC_ForceRelays)
 
 func _exit_tree() -> void:
-	if _entered_lobby_id and EOSLobby.copy_lobby_details(_entered_lobby_id, _product_user_id).lobby_details.get_lobby_owner() == _product_user_id:
-		EOSLobby.destroy_lobby(_product_user_id, _entered_lobby_id)
+	if _entered_lobby_id:
+		var details := EOSLobby.copy_lobby_details(_entered_lobby_id, _product_user_id)
+		if not is_instance_valid(details):
+			printerr("Copy lobby details failed: ", EOS.result_to_string(EOS.get_last_result_code()))
+			return
+
+		if details.get_lobby_owner() == _product_user_id:
+			EOSLobby.destroy_lobby(_product_user_id, _entered_lobby_id)
 
 
 # ========================================================

@@ -191,6 +191,16 @@
 4. 不建议使用1.16.1及以下的SDK（1.16.2修复了大量的bug）。
 5. 只有第一个使用`EOSConnect` 接口登录的用户能够正常使用 `EOSMultiplayerPeer` 与 `EOSMultiplayerMediator`（EOS SDK 允许同时登录多个账户，你可以随处见到需要传入 `local_user_id` 的 API，用以确定是哪个用户调用接口）。
 6. `EOS_AntiCheatCommon_ClientHandle` 一律按普通整数处理。唯一需要注意的是 `EOSAntiCheatCommon_LogEventParamPair.ParamValue`：它的联合体既有 `ClientHandle` 成员、又有普通整数成员，单凭一个整数无法判断你想表达哪一种。因此该结构体额外提供 `int_at_client_handle` 属性：给 `param_value` 赋值时，若该值是客户端句柄就把 `int_at_client_handle` 置为 `true`，若是普通整数则保持 `false`。读回时该属性同样告诉你当前生效的是哪一种含义。
+7. **当 EOS 接口返回 `EOS_EResult`、且只有一个对象型的传出参数时，本插件直接返回该对象，而不是返回结果码。** 失败时该对象为 `null`，务必判空：
+
+    ```gdscript
+    var details := EOSLobby.copy_lobby_details(lobby_id, user_id)
+    if not is_instance_valid(details):
+        printerr("Failed: ", EOS.result_to_string(EOS.get_last_result_code()))
+        return
+    ```
+
+    调用失败时可通过 `EOS.get_last_result_code()` 获取最后一次失败调用的错误码。注意：对象非空只代表这次调用拿到了返回值，其余语义上的失败仍需以结果码为准。
 
 ## 安卓导出
 
