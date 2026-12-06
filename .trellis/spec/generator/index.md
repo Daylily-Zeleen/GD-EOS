@@ -489,7 +489,6 @@ Exposed as SCons variables (`tools/gd_eos.py::options`) and as CLI args in
 | `assume_only_one_local_user` | false | Hides all `LocalUserId` fields and fills them internally |
 | `generate_eos_bindings` | true | Skip generation entirely |
 | `generate_typed_callable_bindings` | false | Also emit `template <typename F>` / `template <typename T, typename C>` overloads accepting lambdas and member-function pointers. Inlines those method bodies into the headers. |
-| `reuse_eos_struct` | false | Defines `REUSE_EOS_STRUCT_ENABLED`; `EOSStruct::create<T>()` recycles instances returned by EOS instead of allocating fresh ones. |
 
 `generate_typed_callable_bindings` has a generation-order constraint worth
 knowing: the `<bool EmitSignal>` primary template must be emitted **before** the
