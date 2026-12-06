@@ -5,6 +5,7 @@ import os
 # 项目根目录
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sdk_include_dir = os.path.join(project_root, "thirdparty", "eos-sdk", "SDK", "Include")
+godot_cpp_include_dir = os.path.join(project_root, "thirdparty", "godot-cpp", "gen", "include")
 
 # 生成代码输出目录
 gen_dir = os.path.join(project_root, "gd_eos/gen/")

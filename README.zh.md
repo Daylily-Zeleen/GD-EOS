@@ -202,6 +202,8 @@
 
     调用失败时可通过 `EOS.get_last_result_code()` 获取最后一次失败调用的错误码。注意：对象非空只代表这次调用拿到了返回值，其余语义上的失败仍需以结果码为准。
 
+8. `EOSEpicAccountId`、`EOSProductUserId`、`EOSContinuanceToken` 覆写了 `_to_string()`，因此 `to_string()` 返回 EOS SDK 中的 ID 字符串，而不是 `<ClassName#instance_id>`。返回空字符串表示句柄为 `nullptr` 或 SDK 转换失败（可查 `EOS.get_last_result_code()`）。`is_valid()` 不能替代这个判断：EOS 认为任何非空句柄都有效。
+
 ## 安卓导出
 
 ### 自动配置（GD-EOS 导出插件）

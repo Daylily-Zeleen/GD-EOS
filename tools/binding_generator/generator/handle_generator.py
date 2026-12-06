@@ -66,6 +66,7 @@ from binding_generator.utils.type import (
     is_need_skip_method,
     is_nullable_float_pointer_field,
     is_pure_handle_type,
+    is_self_handle_to_string,
     is_requested_channel_ptr_field,
     is_socket_id_type,
     is_str_arr_type,
@@ -264,10 +265,6 @@ def gen_handle(
             if len(cb_type) > 0:
                 need_signal_callback_list.append(cb_type)
 
-    method_define_lines.append("")
-    method_define_lines.append("\tString _to_string() const;")
-    method_define_lines.append("")
-
     if klass == "EOS":
         method_define_lines.append("\t_EOS_GET_VERSION()")
         method_define_lines.append("\t_CODE_SNIPPET_DECLARE_LAST_RESULT_CODE()")
@@ -394,9 +391,6 @@ def gen_handle(
     if len(infos.enums):
         ret.append(f"_CAST_ENUMS_{macro_suffix}()")
     ret.append("")
-
-    r_cpp_lines.append(f'String {klass}::_to_string() const {{ return vformat("<{klass}#%d>", get_instance_id()); }}')
-    r_cpp_lines.append("")
 
     r_cpp_lines.append(f"void {klass}::_bind_methods() {{")
     r_cpp_lines += method_bind_lines
@@ -616,6 +610,18 @@ def _gen_method(
         invalid_arg_return_val = f"{return_type}({{}})"
 
     snake_method_name: str = convert_method_name(method_name, handle_type)
+
+    # 「把自身句柄转成字符串」的方法生成为 Object::_to_string 的覆写：
+    # 生成成普通方法会与 Object::to_string() 同名冲突，而覆写 _to_string 正是
+    # godot-cpp 认可的字符串表示入口（Wrapped::to_string_bind 通过比对
+    # _get_to_string() 指针判断子类是否覆写）。
+    #
+    # 函数体无需特殊处理：自身句柄参数已被下方 decayed_type == handle_type 分支
+    # 映射为 m_handle 并从参数列表剔除，剩余 OutBuffer/InOutBufferLength 也由
+    # 常规逻辑消解。此处只改签名——方法名与 const 限定。
+    is_object_to_string: bool = is_self_handle_to_string(info)
+    if is_object_to_string:
+        snake_method_name = "_to_string"
 
     declare_args: list[str] = []
     call_args: list[str] = []
@@ -893,7 +899,8 @@ def _gen_method(
             typed_lambda_sig = f"const Ref<{gd_cb_info_bare}> &"
 
     if not typed_ok:
-        r_declare_lines.append(f"\t{'static ' if static else ''}{return_type} {snake_method_name}({', '.join(declare_args)});")
+        decl_const_suffix: str = " const" if is_object_to_string else ""
+        r_declare_lines.append(f"\t{'static ' if static else ''}{return_type} {snake_method_name}({', '.join(declare_args)}){decl_const_suffix};")
         if len(log_cb_arg_name) and generate_config.generate_typed_callable_bindings:
             # EOS_LogMessageFunc 没有 CallbackInfo 结构体，直接收 3 个标量。
             # 方法的返回类型是 EOS_EResult，但 lambda 自身的返回值不被使用
@@ -1000,7 +1007,8 @@ def _gen_method(
             r_body_lines.append("\ttemplate <bool EmitSignal = true>")
         r_body_lines.append(f"\t{decl_ret} {snake_method_name}({', '.join(declare_args_with_defaults)}) {{")
     else:
-        r_body_lines.append(f"{plain_return_type} {handle_klass}::{snake_method_name}({', '.join(declare_args)}) {{")
+        const_suffix: str = " const" if is_object_to_string else ""
+        r_body_lines.append(f"{plain_return_type} {handle_klass}::{snake_method_name}({', '.join(declare_args)}){const_suffix} {{")
     if typed_ok:
         # 内联进头文件的方法体：把 internal 的 using 限制在函数作用域内，
         # 避免污染包含该头的 TU 的全局命名空间。
@@ -1139,7 +1147,9 @@ def _gen_method(
         method_ptr = f"static_cast<{log_ptr_sig}>(&{handle_klass}::{snake_method_name})"
     else:
         method_ptr = f"&{handle_klass}::{snake_method_name}"
-    r_bind_lines.append(f'\t{bind_prefix}D_METHOD("{snake_method_name}"{bind_args_text}), {method_ptr}{default_val_arg});')
+
+    if not is_object_to_string:
+        r_bind_lines.append(f'\t{bind_prefix}D_METHOD("{snake_method_name}"{bind_args_text}), {method_ptr}{default_val_arg});')
 
     insert_doc_method(
         handle_klass,

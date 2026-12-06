@@ -422,8 +422,6 @@ def _gen_struct(
         lines.append(f"\t{struct_type} &to_eos() {{set_to_eos(m_eos_data); return m_eos_data;}}")
     if is_integrated_platform_init_option_type(struct_type):
         lines.append("\tvoid *to_eos_ptr() override;")
-    lines.append("")
-    lines.append("\tString _to_string() const;")
     lines.append("protected:")
     lines.append("\tstatic void _bind_methods();")
     lines.append("};")
@@ -643,10 +641,6 @@ def _gen_struct(
 
     for line in optional_cpp_lines:
         r_structs_cpp.insert(insert_idx, line)
-
-    r_structs_cpp.append("")
-    r_structs_cpp.append(f'String {typename}::_to_string() const {{ return vformat("<{typename}#%d>", get_instance_id()); }}')
-    r_structs_cpp.append("")
 
     insert_doc_class_brief(typename, struct_info.doc)
     insert_doc_class_description(typename)

@@ -1,7 +1,9 @@
 # 命名转换工具
 
+import os
 import re
 from functools import lru_cache
+from binding_generator.config import godot_cpp_include_dir
 from binding_generator.utils.common import assert_condition
 
 _SNAKE_CASE_MULTI_UNDERSCORE = re.compile(r"_+")
@@ -237,6 +239,64 @@ def convert_to_signal_name(callback_type: str, method_name: str = "") -> str:
     return ret
 
 
+# godot-cpp 中各类的继承关系。生成类的基类链由这些类型构成：
+#   EOSStruct     -> RefCounted -> Object
+#   EOSHandle     -> RefCounted -> Object
+#   EOSInterfaces -> Object
+_GODOT_CPP_BASE_CHAIN: dict[str, str | None] = {
+    "Object": None,
+    "RefCounted": "Object",
+}
+
+
+def _extract_public_methods(godot_cpp_class: str) -> set[str]:
+    # 只提取 public 段里的方法名。protected/private 的同名声明不构成 API 冲突，
+    # 生成类不必规避它们（例如 Object::_to_string 是 protected 的钩子）。
+    header_path: str = os.path.join(
+        godot_cpp_include_dir, "godot_cpp", "classes", f"{to_snake_case(godot_cpp_class)}.hpp"
+    )
+    if not os.path.isfile(header_path):
+        return set()
+
+    with open(header_path, "r", encoding="utf-8") as f:
+        lines = f.read().split("\n")
+
+    method_pattern = re.compile(r"^\t(?:static\s+|virtual\s+)?(?:const\s+)?[A-Za-z_][\w:<>,\s\*&]*?\s+([a-z_]\w*)\s*\(")
+    _KEYWORDS = {"for", "if", "while", "return", "else", "switch", "sizeof"}
+
+    names: set[str] = set()
+    access: str = "private"   # class 默认 private
+    for line in lines:
+        stripped = line.strip()
+        if stripped in ("public:", "protected:", "private:"):
+            access = stripped.rstrip(":")
+            continue
+        if access != "public":
+            continue
+        m = method_pattern.match(line)
+        if m and m.group(1) not in _KEYWORDS:
+            names.add(m.group(1))
+    return names
+
+
+@lru_cache(maxsize=None)
+def get_native_method_names(godot_cpp_class: str = "Object") -> frozenset[str]:
+    # 返回某个 godot-cpp 类**及其全部基类**的 public 方法名。
+    # 结果按类缓存，避免重复解析头文件。
+    names: set[str] = set()
+    current: str | None = godot_cpp_class
+    while current is not None:
+        names |= _extract_public_methods(current)
+        current = _GODOT_CPP_BASE_CHAIN.get(current)
+    return frozenset(names)
+
+
+def get_native_methods_of_gd_base(eos_gd_base: str) -> frozenset[str]:
+    # 把生成类的基类映射到 godot-cpp 的根，再取该根的完整方法集合。
+    # EOSStruct / EOSHandle 走 RefCounted；EOSInterfaces 只到 Object。
+    return get_native_method_names("Object" if eos_gd_base == "EOSInterfaces" else "RefCounted")
+
+
 def convert_method_name(method_name: str, handle_type: str = "") -> str:
     from binding_generator.context import handles
 
@@ -254,19 +314,30 @@ def convert_method_name(method_name: str, handle_type: str = "") -> str:
                 if len(handle_type):
                     break
         assert_condition(len(handle_type) != 0, f"[naming] 找不到方法 '{method_name}' 对应的句柄类型")
-        candidate_method_name: str = method_name.rsplit("_", 1)[1]
-        valid: bool = False
-        while not valid:
-            valid = True
+
+        from binding_generator.utils.type import get_base_class
+
+        native_names: frozenset[str] = get_native_methods_of_gd_base(get_base_class(handle_type))
+
+        def _is_taken(candidate: str) -> bool:
+            # 两类占用，判定方式不同，但都意味着 candidate 不能用：
+            #  1) 同句柄内另一个方法解析后同名（末段完全相等才算，不能用 endswith）
+            #  2) 与基类的 public 方法同名（会隐藏而非覆写基类版本）
             for m in handles[handle_type].methods:
-                if method_name == m:
-                    continue
-                # 只比较方法名的最后一段
-                if m.rsplit("_", 1)[1] == candidate_method_name:
-                    splits: list[str] = method_name.rsplit("_", 2)
-                    candidate_method_name = "".join([splits[1], splits[2]])
-                    valid = False
-                    break
+                if m != method_name and m.rsplit("_", 1)[1] == candidate:
+                    return True
+            resolved: str = to_snake_case(candidate).removeprefix("e_")
+            return resolved in native_names
+
+        # 从最后一段开始，冲突时把起始位置向前移一段重新拼接，直到不再冲突。
+        # 命名段为 EOS_<A>_<B>_<C>...，去掉 EOS 前缀后按段滑动。
+        segments: list[str] = method_name.split("_")[1:]
+        begin: int = len(segments) - 1
+        candidate_method_name: str = "".join(segments[begin:])
+        while _is_taken(candidate_method_name) and begin > 0:
+            begin -= 1
+            candidate_method_name = "".join(segments[begin:])
+
         return to_snake_case(candidate_method_name).removeprefix("e_")
 
 
