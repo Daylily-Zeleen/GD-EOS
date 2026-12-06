@@ -15,10 +15,6 @@ void EOSStruct::get_props(LocalVector<StringName> &r_props) const {
     }
 }
 
-String EOSStruct::_to_string() const {
-    return vformat("<%s#%d>", get_class_static(), get_instance_id());
-}
-
 Dictionary EOSStruct::to_dict() const {
     LocalVector<StringName> prop_names;
     get_props(prop_names);

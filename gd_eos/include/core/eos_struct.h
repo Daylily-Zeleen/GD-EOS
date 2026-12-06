@@ -19,9 +19,6 @@ protected:
     void get_props(LocalVector<StringName> &r_props) const;
 
 public:
-    String _to_string() const;
-
-public:
     Dictionary to_dict() const;
 };
 

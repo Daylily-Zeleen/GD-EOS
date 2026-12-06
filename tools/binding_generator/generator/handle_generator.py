@@ -264,10 +264,6 @@ def gen_handle(
             if len(cb_type) > 0:
                 need_signal_callback_list.append(cb_type)
 
-    method_define_lines.append("")
-    method_define_lines.append("\tString _to_string() const;")
-    method_define_lines.append("")
-
     if klass == "EOS":
         method_define_lines.append("\t_EOS_GET_VERSION()")
         method_define_lines.append("\t_CODE_SNIPPET_DECLARE_LAST_RESULT_CODE()")
@@ -394,9 +390,6 @@ def gen_handle(
     if len(infos.enums):
         ret.append(f"_CAST_ENUMS_{macro_suffix}()")
     ret.append("")
-
-    r_cpp_lines.append(f'String {klass}::_to_string() const {{ return vformat("<{klass}#%d>", get_instance_id()); }}')
-    r_cpp_lines.append("")
 
     r_cpp_lines.append(f"void {klass}::_bind_methods() {{")
     r_cpp_lines += method_bind_lines
