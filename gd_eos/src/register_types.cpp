@@ -1,6 +1,7 @@
 #include <eos_interfaces.h>
 
 #include <core/eos_handle.h>
+#include <core/eos_interface.h>
 
 #if !defined(EOS_P2P_DISABLED) && !defined(EOS_CONNECT_DISABLED)
 #include "eos_packet_peer_mediator.h"
@@ -19,6 +20,7 @@ void initialize_gdeos_module(ModuleInitializationLevel p_level) {
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSCallbackInfo);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSPackedResult);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSHandle);
+    GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSInterfaces);
     GDREGISTER_ABSTRACT_CLASS(godot::eos::EOSIntegratedPlatformInitOptions);
 
     REGISTER_EOS_CLASSES()
