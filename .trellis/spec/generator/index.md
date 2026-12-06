@@ -112,8 +112,56 @@ Key functions:
 | `convert_enum_type` | `EOS_EAntiCheatClientMode` → `AntiCheatClientMode` |
 | `convert_handle_class_name` | `EOS_HLobby` → `EOSLobby` |
 | `convert_interface_lower` | Directory/file stem for an interface |
+| `convert_method_name` | **The GDScript-visible method name.** `EOS_Lobby_CreateLobby` → `create_lobby`, with same-handle dedup (see below) |
 | `strip_out_param_prefix` | `OutReason` → `reason` |
 | `is_out_param_name` | `Out*` / `InOut*` / `bOut*` detection |
+
+### `convert_method_name` — the dedup rule, and the bug it caused
+
+This is the single source of truth for every method name a GDScript user types.
+It takes the last `_`-segment of the EOS symbol (`EOS_Auth_Login` → `Login`) and
+then checks the **same handle** for a collision, because two methods on one
+interface may otherwise collide.
+
+The collision test must compare the **final segment for equality**:
+
+```python
+if m.rsplit("_", 1)[1] == candidate_method_name:   # correct
+```
+
+**Never** use `endswith` here:
+
+```python
+if m.endswith(candidate_method_name):              # WRONG — shipped once
+```
+
+`EOS_Auth_CancelLogin.endswith("Login")` is `True`, so `EOS_Auth_Login` was
+falsely judged to collide with `EOS_Auth_CancelLogin`. The candidate escalated
+from `Login` to `AuthLogin`, and the public API became `EOSAuth.auth_login()`
+instead of `EOSAuth.login()` — inconsistent with `EOSConnect.login()`, which has
+no such sibling. See PR #35.
+
+Suffix overlap is **not** a name collision. `Login` and `CancelLogin` are
+different methods.
+
+Only 5 symbols in the current SDK reach this dedup path:
+
+| Method | Collides with | Same final segment? | Outcome |
+|---|---|---|---|
+| `EOS_Auth_Login` | `EOS_Auth_CancelLogin` | no | `login` (was `auth_login`) |
+| `EOS_EResult_ToString` | `EOS_ByteArray_ToString` | yes | `result_to_string` |
+| `EOS_ByteArray_ToString` | `EOS_EResult_ToString` | yes | `byte_array_to_string` |
+| `EOS_EApplicationStatus_ToString` | `EOS_EResult_ToString` | yes | `application_status_to_string` |
+| `EOS_ENetworkStatus_ToString` | `EOS_EResult_ToString` | yes | `network_status_to_string` |
+
+The `*_ToString` family genuinely collides (all would be `to_string`) and must
+keep deduplicating. When touching this function, regenerate and diff the whole
+tree — the blast radius is every public method name.
+
+**It is also consumed by the doc processor and packed-result generator**, so a
+name change is user-visible in three places at once: bindings, editor docs, and
+result-class doc strings. Changing it is a breaking GDScript API change; update
+`README.md` / `README.zh.md` samples in the same PR.
 
 ### `decay_eos_type` — the bug that shipped
 
@@ -440,6 +488,14 @@ Exposed as SCons variables (`tools/gd_eos.py::options`) and as CLI args in
 | `min_field_count_to_expand_callback_structs` | 1 | Same for callback info structs |
 | `assume_only_one_local_user` | false | Hides all `LocalUserId` fields and fills them internally |
 | `generate_eos_bindings` | true | Skip generation entirely |
+| `generate_typed_callable_bindings` | false | Also emit `template <typename F>` / `template <typename T, typename C>` overloads accepting lambdas and member-function pointers. Inlines those method bodies into the headers. |
+
+`generate_typed_callable_bindings` has a generation-order constraint worth
+knowing: the `<bool EmitSignal>` primary template must be emitted **before** the
+two typed overloads, because their bodies call `name<false>(...)` and in-class
+member lookup only sees already-declared overloads. Non-`Signal` return types
+skip the template entirely — wrapping them causes clang-cl to crash in IR
+generation (`cannot compile this l-value expression yet`). See PR #34.
 
 `build_profile.json` restricts which godot-cpp classes are compiled in
 (`enabled_classes`). Changing expansion thresholds changes the public GDScript

@@ -150,7 +150,7 @@
         该选项**默认关闭**。开启后，接收 `Callable` 的方法同时接受可调用对象：
 
         ``` cpp
-        auth->auth_login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
+        auth->login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
         ```
 
         这类重载不会发射信号，且其方法体会内联进生成的头文件。

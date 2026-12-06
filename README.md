@@ -150,7 +150,7 @@ This project is cost a lot of time and effort, if it can help you, please [buy m
         This is **off by default**. When enabled, methods taking a `Callable` also accept callable objects:
 
         ``` cpp
-        auth->auth_login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
+        auth->login(credentials, scope_flags, login_flags, [](const auto &info) { /* ... */ });
         ```
 
         Such overloads do not emit signals, and their method bodies are inlined into the generated headers.
