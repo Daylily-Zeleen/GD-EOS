@@ -6,16 +6,13 @@ void EOSStruct::_bind_methods() {
     ClassDB::bind_method(D_METHOD("to_dict"), &EOSStruct::to_dict);
 }
 
-LocalVector<StringName> EOSStruct::get_props() const {
+void EOSStruct::get_props(LocalVector<StringName> &r_props) const {
     auto props = get_property_list().filter(callable_mp_static(is_valid_prop));
 
-    LocalVector<StringName> ret;
-    ret.reserve(props.size());
+    r_props.reserve(props.size());
     for (int i = 0; i < props.size(); ++i) {
-        ret.push_back(props[i].operator Dictionary()["name"]);
+        r_props.push_back(props[i].operator Dictionary()["name"]);
     }
-
-    return ret;
 }
 
 String EOSStruct::_to_string() const {
@@ -23,7 +20,8 @@ String EOSStruct::_to_string() const {
 }
 
 Dictionary EOSStruct::to_dict() const {
-    auto prop_names = get_props();
+    LocalVector<StringName> prop_names;
+    get_props(prop_names);
 
     Dictionary ret;
     for (int i = 0; i < prop_names.size(); ++i) {
