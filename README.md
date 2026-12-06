@@ -202,6 +202,8 @@ By the way, you can use `EOSProductUserId.get_local()` and `EOSEpicAccountId.get
 
     Call `EOS.get_last_result_code()` to read the error code of the most recent failing call. Do not assume a non-null object means the call fully succeeded in every other respect — only the result code tells you that.
 
+8. `EOSEpicAccountId`, `EOSProductUserId` and `EOSContinuanceToken` override `_to_string()`, so `to_string()` returns the ID string held by the EOS SDK instead of `<ClassName#instance_id>`. An empty string means the handle is `nullptr` or the SDK failed to convert it (check `EOS.get_last_result_code()`). `is_valid()` is not a substitute: EOS treats any non-null handle as valid.
+
 ## Exporting For Android
 
 ### Automatic Configuration (GD-EOS Export Plugin)

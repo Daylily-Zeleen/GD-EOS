@@ -555,6 +555,36 @@ def is_pure_handle_type(type: str) -> bool:
     return type in ["EOS_AntiCheatCommon_ClientHandle"]
 
 
+def is_self_handle_to_string(method) -> bool:
+    # 判断「把自身句柄转成字符串」的方法，这类方法应生成为 Object 的
+    # _to_string() 覆写，而不是普通方法——否则会与 Object::to_string() 冲突。
+    #
+    # 特征全部满足才算：
+    #   - 返回 EOS_EResult（失败时返回错误码）
+    #   - 恰好 3 个参数：自身句柄 / char* 输出缓冲 / int32_t* 长度
+    #   - 首参类型与所在句柄同类型
+    #
+    # 反例：EOS_EResult_ToString(EOS_EResult) 返回 const char*，是静态工具函数；
+    #       EOS_ByteArray_ToString(...) 首参不是句柄。二者都不匹配。
+    # 名字必须是 _ToString 结尾。否则会误判 EOS_Platform_GetOverrideCountryCode
+    # 这类同为 (handle, char*, int32_t*) 形态的取值方法。
+    if not method.name.rsplit("_", 1)[1] == "ToString":
+        return False
+    if method.return_type != "EOS_EResult":
+        return False
+    if len(method.args) != 3:
+        return False
+
+    first_arg_type: str = decay_eos_type(method.args[0].type)
+    if not is_handle_type(first_arg_type):
+        return False
+    if method.args[1].type != "char*":
+        return False
+    if not method.args[2].type.endswith("int32_t*"):
+        return False
+    return True
+
+
 def is_ambiguous_int_union(type: str) -> bool:
     # 联合体里既有 EOS 句柄、又有其它整数成员时，
     # Variant::INT 无法区分用户想表达的是句柄还是普通整数。
