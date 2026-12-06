@@ -10,14 +10,13 @@ class EOSStruct : public RefCounted {
     GDCLASS(EOSStruct, RefCounted)
 
     static bool is_valid_prop(const Dictionary &p_prop) {
-        return ((int64_t)(p_prop["usage"]) & PROPERTY_USAGE_STORAGE) != 0 &&
-                ((String)(p_prop["name"])) != "print_options" && p_prop["name"] != "script";
+        return ((int64_t)(p_prop["usage"]) & PROPERTY_USAGE_DEFAULT) == PROPERTY_USAGE_DEFAULT && p_prop["name"] != "script";
     }
 
 protected:
     static void _bind_methods();
 
-    LocalVector<StringName> get_props() const;
+    void get_props(LocalVector<StringName> &r_props) const;
 
 public:
     String _to_string() const;
