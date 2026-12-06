@@ -191,6 +191,16 @@ By the way, you can use `EOSProductUserId.get_local()` and `EOSEpicAccountId.get
 4. It is not recommended to use `1.16.1` or previous version, because `1.16.2` fixed many bugs.
 5. Only the first user who use `EOSConnect` interface to login can use `EOSMultiplayerPeer` and `EOSMultiplayerMediator` (the EOS SDK allow multiple users to login in one process. You can see many APIs determine user by passing a `local_user_id` argument).
 6. `EOS_AntiCheatCommon_ClientHandle` is handled as a plain integer. The one place this matters is `EOSAntiCheatCommon_LogEventParamPair.ParamValue`: its union has both a `ClientHandle` member and ordinary integer members, and an `int` alone cannot tell which one you meant. That struct therefore has an extra `int_at_client_handle` property. Set it to `true` before assigning `param_value` when the value is a client handle; leave it `false` when it is a normal integer. The property also tells you which meaning is currently in effect when you read it back.
+7. **When an EOS call returns `EOS_EResult` plus exactly one out-parameter that is an object, this plugin returns the object directly instead of the result code.** The object is `null` on failure, so always null-check it:
+
+    ```gdscript
+    var details := EOSLobby.copy_lobby_details(lobby_id, user_id)
+    if not is_instance_valid(details):
+        printerr("Failed: ", EOS.result_to_string(EOS.get_last_result_code()))
+        return
+    ```
+
+    Call `EOS.get_last_result_code()` to read the error code of the most recent failing call. Do not assume a non-null object means the call fully succeeded in every other respect — only the result code tells you that.
 
 ## Exporting For Android
 
