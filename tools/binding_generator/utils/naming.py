@@ -261,7 +261,8 @@ def convert_method_name(method_name: str, handle_type: str = "") -> str:
             for m in handles[handle_type].methods:
                 if method_name == m:
                     continue
-                if m.endswith(candidate_method_name):
+                # 只比较方法名的最后一段
+                if m.rsplit("_", 1)[1] == candidate_method_name:
                     splits: list[str] = method_name.rsplit("_", 2)
                     candidate_method_name = "".join([splits[1], splits[2]])
                     valid = False
