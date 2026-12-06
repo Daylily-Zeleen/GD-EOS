@@ -106,21 +106,12 @@ jobs:
     secrets: inherit
 
   # ─── Post-process Artifacts ─────────────────────────────────────────────────
-  # Downloads the per-platform artifacts, rewrites the .gdextension manifests,
-  # and re-uploads the result as a temporary "-zzz-postprocessed" artifact.
-  #
-  # This is a separate job from merge_artifacts on purpose: upload-artifact
-  # returns success when the upload finishes, but the artifact service needs a
-  # moment before that artifact can be downloaded again. When upload and
-  # upload-artifact/merge ran in the same job, merge occasionally listed the new
-  # artifact and then failed to download it ("No artifacts found for ID: ...").
-  # A job boundary gives the service that window.
+  # 与 merge 拆开：upload-artifact 返回成功后索引尚未就绪，同 job 内立即
+  # merge 会取不到产物（"No artifacts found for ID"）。job 边界留出间隔。
   postprocess_artifacts:
     runs-on: ubuntu-latest
     needs: [build-64bit, build-32bit]
-    # Run only when 64-bit succeeded and 32-bit either succeeded or was skipped
-    # (skipped is allowed because the EOS SDK may not support 32-bit). If either
-    # build actually failed, do NOT post-process.
+    # 64-bit 成功，且 32-bit 成功或跳过（EOS SDK 可能不支持 32-bit）
     if: >-
       always() &&
       !cancelled() &&
@@ -180,13 +171,7 @@ jobs:
               else:
                   print(f"Kept all entries in {rel} (skip_32bit={skip_32bit})")
 
-      # Upload the post-processed directory as a temporary artifact so the
-      # official merge action can absorb it in the next job. The name shares the
-      # base prefix with the per-platform artifacts so the merge action's
-      # `pattern` matches it and `delete-merged: true` removes it afterwards.
-      # The "-zzz-" segment sorts last, so this artifact merges after the
-      # per-platform ones and its edited .gdextension files override the
-      # unedited ones.
+      # -zzz- 排序靠后，合并时覆盖各平台的原始 .gdextension。
       - name: Upload post-processed artifact
         uses: actions/upload-artifact@v7
         with:
@@ -195,9 +180,6 @@ jobs:
           retention-days: 1
 
   # ─── Merge Artifacts ────────────────────────────────────────────────────────
-  # Runs in its own job so the artifacts uploaded above are fully indexed by the
-  # time they are merged. See the comment on postprocess_artifacts for why the
-  # upload and the merge must not share a job.
   merge_artifacts:
     runs-on: ubuntu-latest
     needs: [postprocess_artifacts]
