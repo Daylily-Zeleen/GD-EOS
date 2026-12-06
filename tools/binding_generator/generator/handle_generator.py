@@ -708,8 +708,7 @@ def _gen_method(
                 prepare_lines.append("\tRef<EOSNotification> ret; ret.instantiate();")
                 call_args.append("ret.ptr()")
                 after_call_lines.append("\tif (notification_id == EOS_INVALID_NOTIFICATIONID) return {};")
-                after_call_lines.append(f"\tauto NotifyRemover = memnew(EOSNotifyRemover(m_handle, &{method_name.replace('AddNotify', 'RemoveNotify')}));")
-                after_call_lines.append(f"\tret->_setup(notification_id, NotifyRemover, p_{to_snake_case(next_arg_name)});")
+                after_call_lines.append(f"\tret->_setup(notification_id, m_handle, &{method_name.replace('AddNotify', 'RemoveNotify')}, p_{to_snake_case(next_arg_name)});")
 
                 additional_doc.append("[b]NOTE[/b]: The return value can be null, it means that add notify failed.\n")
             else:
