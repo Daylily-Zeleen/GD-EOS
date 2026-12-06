@@ -10,12 +10,19 @@
 
 namespace godot::eos {
 namespace internal {
+/** EOSNotifyRemoverBase 做类型擦除 */
 class EOSNotifyRemoverBase {
 public:
     virtual void remove_notify(EOS_NotificationId p_notification_id) = 0;
+
+    // NOTE: 目前只有一个平凡析构的子类，不需要虚析构。
+    //      如果后续真的加入了非平凡析构的子类，必须使用虚析构
+    // virtual ~EOSNotifyRemoverBase() = default;
 };
 
-template <typename THandle, typename TRemoveCallback>
+template <typename THandle,
+          typename TRemoveCallback,
+          std::enable_if_t<std::is_pointer_v<THandle> && std::is_invocable_v<TRemoveCallback, THandle, EOS_NotificationId>> *_dummy = nullptr>
 class EOSNotifyRemover : public EOSNotifyRemoverBase {
 private:
     THandle owner_handle;
@@ -37,9 +44,21 @@ protected:
     static void _bind_methods();
 
 public:
-    ~EOSNotification() override;
+    virtual ~EOSNotification() override;
 
-    void _setup(EOS_NotificationId p_notification_id, internal::EOSNotifyRemoverBase *p_remover, const Callable &p_callback);
+    template <typename THandle, typename TRemoveCallback>
+    void _setup(EOS_NotificationId p_notification_id, THandle p_handle, TRemoveCallback p_remove_callback, const Callable &p_callback) {
+        DEV_ASSERT(p_notification_id != EOS_INVALID_NOTIFICATIONID);
+        DEV_ASSERT(p_handle);
+        DEV_ASSERT(p_remove_callback);
+        DEV_ASSERT(remover);
+
+        using EOSRemover = typename internal::EOSNotifyRemover<THandle, TRemoveCallback>;
+
+        notification_id = p_notification_id;
+        remover = memnew(EOSRemover(p_handle, p_remove_callback));
+        notify_callback = p_callback;
+    }
 
     // 统一的可变参数通知：0 参发空信号，1 参直接发，多参打包成 Array。
     template <typename... ARGS>
@@ -77,9 +96,9 @@ public:
     Signal to();
 
 private:
-    Callable notify_callback;
+    Callable notify_callback{};
     EOS_NotificationId notification_id{ EOS_INVALID_NOTIFICATIONID };
-    internal::EOSNotifyRemoverBase *remover;
+    internal::EOSNotifyRemoverBase *remover{ nullptr };
 
     void emit_received(const Variant &p_args = Variant());
 };
