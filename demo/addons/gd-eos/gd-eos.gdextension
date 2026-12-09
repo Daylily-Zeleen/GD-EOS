@@ -1,6 +1,6 @@
 [information]
 name = "GD-EOS"
-version = "v0.0.0"
+version = "0.0.0"
 description = "A Epic Online Services plugin for Godot"
 author = "忘忧の (Daylily Zeleen)"
 email = "daylily-zeleen@foxmail.com"
