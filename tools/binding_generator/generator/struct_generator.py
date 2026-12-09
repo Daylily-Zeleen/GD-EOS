@@ -455,8 +455,7 @@ def _gen_struct(
 
     if additional_methods_requirements["from"]:
         r_structs_cpp.append(f"Ref<{typename}> {typename}::from_eos(const {struct_type} &p_origin) {{")
-        r_structs_cpp.append(f"\tRef<{typename}> ret;")
-        r_structs_cpp.append("\tret.instantiate();")
+        r_structs_cpp.append(f"\tRef<{typename}> ret = EOSStruct::create<{typename}>();")
         r_structs_cpp.append("\tret->set_from_eos(p_origin);")
         r_structs_cpp.append("\treturn ret;")
         r_structs_cpp.append("}")

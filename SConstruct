@@ -397,6 +397,10 @@ def _build_gd_eos(env: Environment):
         ]
     )
 
+    # EOSStruct 实例复用：由 eos_struct.h/.cpp 里的 #ifdef 控制。
+    if env["reuse_eos_struct"]:
+        env.Append(CPPDEFINES=["REUSE_EOS_STRUCT_ENABLED"])
+
     # 收集运行时源文件；编辑器入口只属于 editor GDExtension。
     sources = env.Glob(os.path.join(BASE_DIR, "src", "*.cpp"))
     _gather_sources_recursively(os.path.join(BASE_DIR, "src"), sources)
