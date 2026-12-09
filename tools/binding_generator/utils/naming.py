@@ -387,10 +387,7 @@ def _resolve_field_naming(name: str, base_class: str, used: set[str]) -> _FieldN
         if preferred not in native and preferred not in used:
             return preferred
         if fallback not in native and fallback not in used:
-            print(
-                f"HINT: 结构体 {base_class} 的字段 '{name}' 的 getter '{preferred}' "
-                f"与基类成员冲突，改用 '{fallback}'。"
-            )
+            # "HINT: 结构体 {base_class} 的字段 '{name}' 的 getter '{preferred}' 与基类成员冲突，改用 '{fallback}'。"
             return fallback
         index: int = 2
         while f"{fallback}_{index}" in native or f"{fallback}_{index}" in used:
