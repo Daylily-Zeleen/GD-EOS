@@ -70,6 +70,7 @@ EDITOR_PLUGIN_BIN_FOLDER = os.path.join(PLUGIN_BIN_FOLDER, "editor")
 
 MANIFEST_FILE = os.path.join(PLUGIN_FOLDER, "gd-eos.gdextension")
 EDITOR_MANIFEST_FILE = os.path.join(PLUGIN_FOLDER, "gd-eos-editor.gdextension")
+PLUGIN_CFG_FILE = os.path.join(PLUGIN_FOLDER, "plugin.cfg")
 
 
 # ─── 辅助函数 ─────────────────────────────────────────────────────────────
@@ -242,9 +243,15 @@ def _copy_output_library(env: Environment, library_name: str, destination_folder
     _copy_file(src, dst)
 
 
-def _update_manifest_file(file_name: str) -> None:
+def _get_version_string(env: Environment) -> str:
+    # AOOLU 构建加 -aoolu 后缀，避免与非 AOOLU 版本混装。
     version = open("version", "r").readline().strip()
+    if env.get("assume_only_one_local_user", False):
+        version += "-aoolu"
+    return version
 
+
+def _update_manifest_file(file_name: str, version: str) -> None:
     with open(file_name, "r", encoding="utf8") as f:
         lines = f.readlines()
 
@@ -256,6 +263,24 @@ def _update_manifest_file(file_name: str) -> None:
             break
 
     with open(file_name, "w", encoding="utf8") as f:
+        f.writelines(lines)
+
+
+def _update_plugin_cfg(file_name: str, version: str) -> None:
+    # plugin.cfg 用 INI 风格，行内无空格：version="x"。行尾可能是 CRLF。
+    if not os.path.isfile(file_name):
+        print(f"WARNING: {file_name} 不存在，跳过版本写入。")
+        return
+    with open(file_name, "r", encoding="utf8", newline="") as f:
+        lines = f.readlines()
+
+    for i in range(len(lines)):
+        if lines[i].startswith("version="):
+            eol = "\r\n" if lines[i].endswith("\r\n") else "\n"
+            lines[i] = f'version="{version}"{eol}'
+            break
+
+    with open(file_name, "w", encoding="utf8", newline="") as f:
         f.writelines(lines)
 
 
@@ -288,7 +313,7 @@ def _on_editor_complete(target, source, env) -> None:
         library_name=EDITOR_LIB_NAME,
         destination_folder=EDITOR_PLUGIN_BIN_FOLDER,
     )
-    _update_manifest_file(EDITOR_MANIFEST_FILE)
+    _update_manifest_file(EDITOR_MANIFEST_FILE, _get_version_string(env))
 
 
 def _on_complete(target, source, env) -> None:
@@ -301,7 +326,9 @@ def _on_complete(target, source, env) -> None:
         destination_folder=PLUGIN_BIN_FOLDER,
     )
     _copy_platform_dependencies(platform, arch)
-    _update_manifest_file(MANIFEST_FILE)
+    version = _get_version_string(env)
+    _update_manifest_file(MANIFEST_FILE, version)
+    _update_plugin_cfg(PLUGIN_CFG_FILE, version)
     _copy_readme_files()
 
     env.GD_EOS_POSTPROCESS()
