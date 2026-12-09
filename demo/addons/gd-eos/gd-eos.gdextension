@@ -1,7 +1,7 @@
-[infomation]
+[information]
 name = "GD-EOS"
 version = "v0.0.0"
-decription = "A Epic Online Services plugin for Godot"
+description = "A Epic Online Services plugin for Godot"
 author = "忘忧の (Daylily Zeleen)"
 email = "daylily-zeleen@foxmail.com"
 support_link = "https://afdian.com/a/Daylily-Zeleen"
@@ -12,7 +12,7 @@ others = "诚接Godot游戏开发，欢迎邮件联系。/ Receive game developm
 [configuration]
 
 entry_symbol = "gdeos_library_init"
-compatibility_minimum = 4.2
+compatibility_minimum = 4.3
 
 [libraries]
 linux.x86_64 = "bin/linux/libgdeos.linux.x86_64.so"
