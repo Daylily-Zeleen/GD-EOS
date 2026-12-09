@@ -1,0 +1,24 @@
+.import/
+export.cfg
+export_presets.cfg
+*.translation
+
+.godot/
+
+*.env
+*.import
+
+# master branch's dev files
+.cache/
+.vscode/
+bin/
+!addons/gd-eos/bin/
+demo/
+gd_eos/
+__pycache__/
+thirdparty/
+*.dblite
+compile_commands.json
+*.log
+*.pdb
+doc_classes/
