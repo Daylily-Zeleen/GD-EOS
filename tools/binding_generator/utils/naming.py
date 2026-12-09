@@ -243,8 +243,7 @@ def convert_to_signal_name(callback_type: str, method_name: str = "") -> str:
 
 @lru_cache(maxsize=1)
 def _load_extension_api_classes() -> dict[str, dict]:
-    # godot-cpp 本次构建所用的 extension_api.json（版本由 config 固定，
-    # 与 SConstruct 传给 godot-cpp 的 api_version 一致）。
+    # godot-cpp 本次构建所用的 extension_api.json。
     with open(godot_cpp_extension_api_file, "r", encoding="utf-8") as f:
         data = json.load(f)
     return {c["name"]: c for c in data["classes"]}
@@ -252,11 +251,8 @@ def _load_extension_api_classes() -> dict[str, dict]:
 
 @lru_cache(maxsize=None)
 def get_native_members(godot_cpp_class: str) -> frozenset[str]:
-    # 某个 godot-cpp 类**及其全部基类**对外暴露的全部名字：
-    # 方法、属性、信号、常量、枚举。生成类若占用其中任何一个，都会遮蔽基类成员。
-    #
-    # 用 extension_api.json 而非解析头文件：头文件里只有方法声明，属性
-    # （ADD_PROPERTY 产物）与信号都不在，而属性同样会与方法名冲突。
+    # 类及其全部基类的公开成员名（方法/属性/信号/常量/枚举）。
+    # 用 extension_api.json 而非头文件：头文件里没有属性与信号。
     classes = _load_extension_api_classes()
     names: set[str] = set()
     current: str | None = godot_cpp_class
@@ -280,10 +276,7 @@ def get_native_members(godot_cpp_class: str) -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def _eos_base_chain() -> dict[str, str]:
-    # 从 gd_eos/include/core/*.h 的实际声明解析 EOS 侧基类链，例如
-    #   EOSOptions : public EOSStruct
-    #   EOSStruct  : public RefCounted
-    # 不硬编码映射——生成器的基类判定一旦调整，这里自动跟随。
+    # 解析 gd_eos/include/core/*.h 的基类声明，不硬编码映射。
     pattern = re.compile(r"\bclass\s+(EOS\w+)\s*:\s*public\s+(\w+)")
     chain: dict[str, str] = {}
     core_dir = os.path.join(project_root, "gd_eos", "include", "core")
@@ -297,8 +290,7 @@ def _eos_base_chain() -> dict[str, str]:
 
 
 def get_native_members_of_gd_base(eos_gd_base: str) -> frozenset[str]:
-    # 沿 EOS 侧基类链一路走到 godot-cpp 的类（RefCounted / Object），
-    # 再取该类及其全部基类的完整成员集合。
+    # 沿 EOS 基类链走到 godot-cpp 的类，取该类的完整成员集合。
     chain = _eos_base_chain()
     current: str = eos_gd_base
     seen: set[str] = set()
@@ -375,13 +367,7 @@ class _FieldNaming:
 
 
 def _resolve_field_naming(name: str, base_class: str, used: set[str]) -> _FieldNaming:
-    # 规则（仅对 bool 字段在调用处生效，这里只负责算名字）：
-    #   1. 字段名带 is_ 前缀时，属性名去掉前缀——Godot 内置属性几乎不用 is_ 前缀，
-    #      is_xxx 是访问器形态。
-    #   2. getter 优先用 is_<属性名>；若撞上基类成员（如 Object::is_connected），
-    #      退回 get_<属性名>。
-    #   3. setter 恒为 set_<属性名>。
-    #   4. 非 is_ 前缀的字段：属性名与字段名一致，getter 为 is_<字段名>。
+    # is_ 前缀去掉作属性名；getter 用 is_<属性>，撞基类成员则退回 get_<属性>。
     native: frozenset[str] = get_native_members_of_gd_base(base_class)
 
     stripped: bool = name.startswith("is_")
@@ -414,7 +400,6 @@ def _resolve_field_naming(name: str, base_class: str, used: set[str]) -> _FieldN
     prop = _unique_prop(prop)
     getter: str = _unique_getter(f"is_{prop}", prop)
     setter: str = f"set_{prop}"
-    # C++ 中数据成员与成员函数不能同名。字段带 is_ 前缀时 getter 会占用
-    # is_<prop>，因此成员改名去掉前缀，与属性名一致。
+    # 成员不能与 getter 同名（C++），is_ 前缀字段的成员一并去前缀。
     member: str = prop if stripped else name
     return _FieldNaming(member=member, prop=prop, getter=getter, setter=setter)

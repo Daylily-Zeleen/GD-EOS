@@ -7,12 +7,7 @@ project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 sdk_include_dir = os.path.join(project_root, "thirdparty", "eos-sdk", "SDK", "Include")
 godot_cpp_include_dir = os.path.join(project_root, "thirdparty", "godot-cpp", "gen", "include")
 
-# godot-cpp 用于本次构建的 extension_api.json。SConstruct 传 api_version="4.3"。
-#
-# 仓库 pin 的 godot-cpp（submodule 指针）用带版本号的文件名
-# （extension_api-4-3.json）；旧版 godot-cpp 只有单一的 extension_api.json。
-# 优先取带版本号的那个，找不到才回退——回退说明 submodule 没更新到 pin，
-# 打一行警告提示，避免静默用错 API 定义。
+# pin 的 godot-cpp 用 extension_api-4-3.json，旧版只有 extension_api.json。
 godot_cpp_api_version = "4.3"
 _godot_cpp_gdextension_dir = os.path.join(project_root, "thirdparty", "godot-cpp", "gdextension")
 

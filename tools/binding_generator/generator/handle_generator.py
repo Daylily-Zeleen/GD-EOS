@@ -1512,8 +1512,7 @@ def _make_packed_result(
     body_lines: list[str] = []
     acl_indents: str = "\t\t" if (has_result_code and pack_result) else "\t"
     i: int = begin_idx
-    # 与 packed_result_generator 用同一套消歧规则，否则生成类里的成员名
-    # 与这里写出的 ret->成员 对不上（例如 bIsConnected 撞 Object::is_connected）。
+    # 与 packed_result_generator 同规则，否则 ret->成员 对不上声明。
     used_packed_names: set[str] = set()
     packed_name_cache: dict[str, str] = {}
     for a in args:

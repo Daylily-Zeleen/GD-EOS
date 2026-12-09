@@ -140,7 +140,7 @@ def gen_packed_result_type(
         arg_type = arg.type
         arg_name = arg.name
         decayed_type = decay_eos_type(arg_type)
-        # EOSPackedResult -> EOSStruct -> RefCounted，同样要规避基类成员。
+        # EOSPackedResult -> EOSStruct -> RefCounted，同样规避基类成员。
         naming: _FieldNaming = _resolve_field_naming(
             to_snake_case(strip_out_param_prefix(arg_name)), "EOSPackedResult", used_names
         )

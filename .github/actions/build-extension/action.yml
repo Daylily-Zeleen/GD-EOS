@@ -72,10 +72,7 @@ runs:
       with:
         submodules: false
 
-    # 跟随仓库记录的 submodule 指针，与本地构建使用同一份 godot-cpp。
-    # 不再按 compatibility_minimum 拉上游分支——那会让 CI 与本地跑不同版本，
-    # 生成器读取的 extension_api.json 文件名/内容也随之漂移。
-    # EOS SDK 是私有仓库，仍需下面的独立 checkout（用 token）。
+    # 跟随 submodule 指针，不拉上游分支：版本不同会导致 extension_api.json 文件名不一致。
     - name: Checkout godot-cpp (follow submodule pin)
       shell: bash
       run: |

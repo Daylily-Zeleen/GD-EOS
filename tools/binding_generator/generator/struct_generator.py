@@ -198,7 +198,7 @@ def _gen_struct(
     additional_methods_requirements: dict[str, bool] = struct2additional_method_requirements[struct_type]
     typename: str = convert_to_struct_class(struct_type)
 
-    # 先算出该结构体的基类，字段名需要据此规避基类已占用的成员名。
+    # 先算基类，字段名要据此规避基类成员。
     base_class: str = ""
     if is_integrated_platform_init_option_type(struct_type):
         base_class = "EOSIntegratedPlatformInitOptions"
@@ -209,8 +209,7 @@ def _gen_struct(
     else:
         base_class = "EOSStruct"
 
-    # 字段名 → 对外名字（成员名 / 属性名 / getter / setter）。
-    # set_from_eos / set_to_eos 也复用这张表，否则两处各算一次会漏掉改名。
+    # 字段名 → 对外名字。set_from_eos / set_to_eos 复用此表。
     used_field_names: set[str] = set()
     field_name_map: dict[str, _FieldNaming] = {}
     for f in fields.keys():
