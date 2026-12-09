@@ -7,13 +7,38 @@ project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 sdk_include_dir = os.path.join(project_root, "thirdparty", "eos-sdk", "SDK", "Include")
 godot_cpp_include_dir = os.path.join(project_root, "thirdparty", "godot-cpp", "gen", "include")
 
-# godot-cpp 用于本次构建的 extension_api.json。SConstruct 传 api_version="4.3"，
-# 与 thirdparty/godot-cpp/tools/godotcpp.py::_get_api_file 的选择规则一致。
+# godot-cpp 用于本次构建的 extension_api.json。SConstruct 传 api_version="4.3"。
+#
+# 仓库 pin 的 godot-cpp（submodule 指针）用带版本号的文件名
+# （extension_api-4-3.json）；旧版 godot-cpp 只有单一的 extension_api.json。
+# 优先取带版本号的那个，找不到才回退——回退说明 submodule 没更新到 pin，
+# 打一行警告提示，避免静默用错 API 定义。
 godot_cpp_api_version = "4.3"
-godot_cpp_extension_api_file = os.path.join(
-    project_root, "thirdparty", "godot-cpp", "gdextension",
-    f"extension_api-{godot_cpp_api_version.replace('.', '-')}.json",
-)
+_godot_cpp_gdextension_dir = os.path.join(project_root, "thirdparty", "godot-cpp", "gdextension")
+
+
+def _find_extension_api_file() -> str:
+    versioned = os.path.join(
+        _godot_cpp_gdextension_dir,
+        f"extension_api-{godot_cpp_api_version.replace('.', '-')}.json",
+    )
+    if os.path.isfile(versioned):
+        return versioned
+
+    legacy = os.path.join(_godot_cpp_gdextension_dir, "extension_api.json")
+    if os.path.isfile(legacy):
+        print(
+            f"WARNING: 未找到 {os.path.basename(versioned)}，回退到 extension_api.json。"
+            f"请确认 thirdparty/godot-cpp 已更新到仓库 pin。"
+        )
+        return legacy
+
+    raise FileNotFoundError(
+        f"找不到 extension_api 文件，已尝试: {versioned}, {legacy}"
+    )
+
+
+godot_cpp_extension_api_file = _find_extension_api_file()
 
 # 生成代码输出目录
 gen_dir = os.path.join(project_root, "gd_eos/gen/")
