@@ -1,9 +1,11 @@
 # 命名转换工具
 
+import json
 import os
 import re
+from dataclasses import dataclass
 from functools import lru_cache
-from binding_generator.config import godot_cpp_include_dir
+from binding_generator.config import godot_cpp_extension_api_file, project_root
 from binding_generator.utils.common import assert_condition
 
 _SNAKE_CASE_MULTI_UNDERSCORE = re.compile(r"_+")
@@ -239,62 +241,71 @@ def convert_to_signal_name(callback_type: str, method_name: str = "") -> str:
     return ret
 
 
-# godot-cpp 中各类的继承关系。生成类的基类链由这些类型构成：
-#   EOSStruct     -> RefCounted -> Object
-#   EOSHandle     -> RefCounted -> Object
-#   EOSInterfaces -> Object
-_GODOT_CPP_BASE_CHAIN: dict[str, str | None] = {
-    "Object": None,
-    "RefCounted": "Object",
-}
-
-
-def _extract_public_methods(godot_cpp_class: str) -> set[str]:
-    # 只提取 public 段里的方法名。protected/private 的同名声明不构成 API 冲突，
-    # 生成类不必规避它们（例如 Object::_to_string 是 protected 的钩子）。
-    header_path: str = os.path.join(
-        godot_cpp_include_dir, "godot_cpp", "classes", f"{to_snake_case(godot_cpp_class)}.hpp"
-    )
-    if not os.path.isfile(header_path):
-        return set()
-
-    with open(header_path, "r", encoding="utf-8") as f:
-        lines = f.read().split("\n")
-
-    method_pattern = re.compile(r"^\t(?:static\s+|virtual\s+)?(?:const\s+)?[A-Za-z_][\w:<>,\s\*&]*?\s+([a-z_]\w*)\s*\(")
-    _KEYWORDS = {"for", "if", "while", "return", "else", "switch", "sizeof"}
-
-    names: set[str] = set()
-    access: str = "private"   # class 默认 private
-    for line in lines:
-        stripped = line.strip()
-        if stripped in ("public:", "protected:", "private:"):
-            access = stripped.rstrip(":")
-            continue
-        if access != "public":
-            continue
-        m = method_pattern.match(line)
-        if m and m.group(1) not in _KEYWORDS:
-            names.add(m.group(1))
-    return names
+@lru_cache(maxsize=1)
+def _load_extension_api_classes() -> dict[str, dict]:
+    # godot-cpp 本次构建所用的 extension_api.json（版本由 config 固定，
+    # 与 SConstruct 传给 godot-cpp 的 api_version 一致）。
+    with open(godot_cpp_extension_api_file, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return {c["name"]: c for c in data["classes"]}
 
 
 @lru_cache(maxsize=None)
-def get_native_method_names(godot_cpp_class: str = "Object") -> frozenset[str]:
-    # 返回某个 godot-cpp 类**及其全部基类**的 public 方法名。
-    # 结果按类缓存，避免重复解析头文件。
+def get_native_members(godot_cpp_class: str) -> frozenset[str]:
+    # 某个 godot-cpp 类**及其全部基类**对外暴露的全部名字：
+    # 方法、属性、信号、常量、枚举。生成类若占用其中任何一个，都会遮蔽基类成员。
+    #
+    # 用 extension_api.json 而非解析头文件：头文件里只有方法声明，属性
+    # （ADD_PROPERTY 产物）与信号都不在，而属性同样会与方法名冲突。
+    classes = _load_extension_api_classes()
     names: set[str] = set()
     current: str | None = godot_cpp_class
     while current is not None:
-        names |= _extract_public_methods(current)
-        current = _GODOT_CPP_BASE_CHAIN.get(current)
+        c = classes.get(current)
+        if c is None:
+            break
+        for m in c.get("methods", ()):
+            names.add(m["name"])
+        for p in c.get("properties", ()):
+            names.add(p["name"])
+        for sig in c.get("signals", ()):
+            names.add(sig["name"])
+        for k in c.get("constants", ()):
+            names.add(k["name"])
+        for e in c.get("enums", ()):
+            names.add(e["name"])
+        current = c.get("inherits")
     return frozenset(names)
 
 
-def get_native_methods_of_gd_base(eos_gd_base: str) -> frozenset[str]:
-    # 把生成类的基类映射到 godot-cpp 的根，再取该根的完整方法集合。
-    # EOSStruct / EOSHandle 走 RefCounted；EOSInterfaces 只到 Object。
-    return get_native_method_names("Object" if eos_gd_base == "EOSInterfaces" else "RefCounted")
+@lru_cache(maxsize=1)
+def _eos_base_chain() -> dict[str, str]:
+    # 从 gd_eos/include/core/*.h 的实际声明解析 EOS 侧基类链，例如
+    #   EOSOptions : public EOSStruct
+    #   EOSStruct  : public RefCounted
+    # 不硬编码映射——生成器的基类判定一旦调整，这里自动跟随。
+    pattern = re.compile(r"\bclass\s+(EOS\w+)\s*:\s*public\s+(\w+)")
+    chain: dict[str, str] = {}
+    core_dir = os.path.join(project_root, "gd_eos", "include", "core")
+    for fname in sorted(os.listdir(core_dir)):
+        if not fname.endswith(".h"):
+            continue
+        with open(os.path.join(core_dir, fname), "r", encoding="utf-8") as f:
+            for m in pattern.finditer(f.read()):
+                chain[m.group(1)] = m.group(2)
+    return chain
+
+
+def get_native_members_of_gd_base(eos_gd_base: str) -> frozenset[str]:
+    # 沿 EOS 侧基类链一路走到 godot-cpp 的类（RefCounted / Object），
+    # 再取该类及其全部基类的完整成员集合。
+    chain = _eos_base_chain()
+    current: str = eos_gd_base
+    seen: set[str] = set()
+    while current in chain and current not in seen:
+        seen.add(current)
+        current = chain[current]
+    return get_native_members(current)
 
 
 def convert_method_name(method_name: str, handle_type: str = "") -> str:
@@ -317,12 +328,12 @@ def convert_method_name(method_name: str, handle_type: str = "") -> str:
 
         from binding_generator.utils.type import get_base_class
 
-        native_names: frozenset[str] = get_native_methods_of_gd_base(get_base_class(handle_type))
+        native_names: frozenset[str] = get_native_members_of_gd_base(get_base_class(handle_type))
 
         def _is_taken(candidate: str) -> bool:
             # 两类占用，判定方式不同，但都意味着 candidate 不能用：
             #  1) 同句柄内另一个方法解析后同名（末段完全相等才算，不能用 endswith）
-            #  2) 与基类的 public 方法同名（会隐藏而非覆写基类版本）
+            #  2) 与基类的方法/属性/信号/常量/枚举同名（会隐藏而非覆写基类版本）
             for m in handles[handle_type].methods:
                 if m != method_name and m.rsplit("_", 1)[1] == candidate:
                     return True
@@ -347,3 +358,63 @@ def convert_prefix_tab(line: str) -> str:
 
 def convert_result_type(method_name: str) -> str:
     return "EOS" + method_name.split("_", 1)[1] + "Result"
+
+
+@dataclass
+class _FieldNaming:
+    """一个字段映射出的对外名字。
+
+    属性名与访问器名由 PropertyInfo 显式指定，彼此解耦；成员名受 C++ 约束
+    （数据成员不能与成员函数同名），因此 is_ 前缀字段的成员也会去掉前缀。
+    """
+
+    member: str      # C++ 成员名，直接用于 set_from_eos / set_to_eos
+    prop: str        # GDScript 属性名
+    getter: str      # getter 方法名
+    setter: str      # setter 方法名
+
+
+def _resolve_field_naming(name: str, base_class: str, used: set[str]) -> _FieldNaming:
+    # 规则（仅对 bool 字段在调用处生效，这里只负责算名字）：
+    #   1. 字段名带 is_ 前缀时，属性名去掉前缀——Godot 内置属性几乎不用 is_ 前缀，
+    #      is_xxx 是访问器形态。
+    #   2. getter 优先用 is_<属性名>；若撞上基类成员（如 Object::is_connected），
+    #      退回 get_<属性名>。
+    #   3. setter 恒为 set_<属性名>。
+    #   4. 非 is_ 前缀的字段：属性名与字段名一致，getter 为 is_<字段名>。
+    native: frozenset[str] = get_native_members_of_gd_base(base_class)
+
+    stripped: bool = name.startswith("is_")
+    prop: str = name[len("is_"):] if stripped and len(name) > len("is_") else name
+
+    def _unique_prop(base: str) -> str:
+        # 属性名不能与基类成员或同结构体内已用名冲突。
+        candidate: str = base
+        index: int = 2
+        while candidate in used or candidate in native:
+            candidate = f"{base}_{index}"
+            index += 1
+        return candidate
+
+    def _unique_getter(preferred: str, prop_name: str) -> str:
+        fallback: str = f"get_{prop_name}"
+        if preferred not in native and preferred not in used:
+            return preferred
+        if fallback not in native and fallback not in used:
+            print(
+                f"HINT: 结构体 {base_class} 的字段 '{name}' 的 getter '{preferred}' "
+                f"与基类成员冲突，改用 '{fallback}'。"
+            )
+            return fallback
+        index: int = 2
+        while f"{fallback}_{index}" in native or f"{fallback}_{index}" in used:
+            index += 1
+        return f"{fallback}_{index}"
+
+    prop = _unique_prop(prop)
+    getter: str = _unique_getter(f"is_{prop}", prop)
+    setter: str = f"set_{prop}"
+    # C++ 中数据成员与成员函数不能同名。字段带 is_ 前缀时 getter 会占用
+    # is_<prop>，因此成员改名去掉前缀，与属性名一致。
+    member: str = prop if stripped else name
+    return _FieldNaming(member=member, prop=prop, getter=getter, setter=setter)

@@ -255,9 +255,17 @@ public:
     decltype(field) is_##field() const; \
     void set_##field(_ARG_TYPE(field) p_val);
 
+#define _DECLARE_SETGET_BOOL_NAMED(field, getter, setter) \
+    decltype(field) getter() const;                       \
+    void setter(_ARG_TYPE(field) p_val);
+
 #define _DEFINE_SETGET_BOOL(klass, field)            \
     bool klass::is_##field() const { return field; } \
     void klass::set_##field(_ARG_TYPE(field) p_val) { field = p_val; }
+
+#define _DEFINE_SETGET_BOOL_NAMED(klass, field, getter, setter) \
+    bool klass::getter() const { return field; }                \
+    void klass::setter(_ARG_TYPE(field) p_val) { field = p_val; }
 
 #define _BIND_BEGIN(klass) using _BINDING_CLASS = klass;
 
@@ -332,6 +340,11 @@ static Variant::Type get_variant_type() {
     ClassDB::bind_method(D_METHOD("is_" #field), &_BINDING_CLASS::is_##field);          \
     ClassDB::bind_method(D_METHOD("set_" #field, "val"), &_BINDING_CLASS::set_##field); \
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, #field), "set_" #field, "is_" #field);
+
+#define _BIND_PROP_BOOL_NAMED(field, prop, getter, setter)                   \
+    ClassDB::bind_method(D_METHOD(#getter), &_BINDING_CLASS::getter);        \
+    ClassDB::bind_method(D_METHOD(#setter, "val"), &_BINDING_CLASS::setter); \
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, #prop), #setter, #getter);
 #define _BIND_END()
 
 // =====================
