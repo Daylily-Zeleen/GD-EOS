@@ -8,6 +8,8 @@ from binding_generator.doc.doc_processor import (
 from binding_generator.models import Arg, Method
 from binding_generator.utils.common import print_stack_and_exit
 from binding_generator.utils.naming import (
+    _FieldNaming,
+    _resolve_field_naming,
     convert_enum_type,
     convert_handle_class_name,
     convert_method_name,
@@ -132,12 +134,19 @@ def gen_packed_result_type(
     setget_lines: list[str] = []
     bind_lines: list[str] = []
     i: int = 0
+    used_names: set[str] = set()
     while i < len(out_args):
         arg: Arg = out_args[i]
         arg_type = arg.type
         arg_name = arg.name
         decayed_type = decay_eos_type(arg_type)
-        snake_name: str = to_snake_case(strip_out_param_prefix(arg_name))
+        # EOSPackedResult -> EOSStruct -> RefCounted，同样规避基类成员。
+        naming: _FieldNaming = _resolve_field_naming(
+            to_snake_case(strip_out_param_prefix(arg_name)), "EOSPackedResult", used_names
+        )
+        snake_name: str = naming.member
+        used_names.add(naming.member)
+        used_names.add(naming.prop)
         if is_handle_arr_type(arg_type, arg_name):
             print_stack_and_exit(f"[packed_result_generator] 不支持的句柄数组输出参数: 方法 '{method_name}', 类型 '{arg_type}'")
         elif is_handle_type(decayed_type):
@@ -200,9 +209,9 @@ def gen_packed_result_type(
             i += 1
         elif decayed_type == "EOS_Bool":
             members_lines.append(f"\tbool {snake_name};")
-            setget_lines.append(f"\t_DECLARE_SETGET_BOOL({snake_name})")
-            r_cpp_lines.append(f"_DEFINE_SETGET_BOOL({typename}, {snake_name})")
-            bind_lines.append(f"\t_BIND_PROP_BOOL({snake_name})")
+            setget_lines.append(f"\t_DECLARE_SETGET_BOOL_NAMED({snake_name}, {naming.getter}, {naming.setter})")
+            r_cpp_lines.append(f"_DEFINE_SETGET_BOOL_NAMED({typename}, {snake_name}, {naming.getter}, {naming.setter})")
+            bind_lines.append(f"\t_BIND_PROP_BOOL_NAMED({snake_name}, {naming.prop}, {naming.getter}, {naming.setter})")
             i += 1
         elif is_arr_field(arg_type, arg_name):
             print_stack_and_exit(f"[packed_result_generator] 不支持的数组输出参数: 方法 '{method_name}', 类型 '{arg_type}'")

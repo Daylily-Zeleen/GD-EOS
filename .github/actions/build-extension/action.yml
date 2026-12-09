@@ -72,13 +72,12 @@ runs:
       with:
         submodules: false
 
-    - name: Checkout godot-cpp
-      uses: actions/checkout@v5
-      with:
-        repository: godotengine/godot-cpp
-        path: thirdparty/godot-cpp
-        ref: godot-${{ inputs.compatibility_minimum }}-stable
-        submodules: recursive
+    # 跟随 submodule 指针，不拉上游分支：版本不同会导致 extension_api.json 文件名不一致。
+    - name: Checkout godot-cpp (follow submodule pin)
+      shell: bash
+      run: |
+        git submodule update --init --depth 1 thirdparty/godot-cpp
+        git -C thirdparty/godot-cpp log --oneline -1
 
     - name: Checkout private EOS SDK repo
       uses: actions/checkout@v5
@@ -101,11 +100,12 @@ runs:
       shell: bash
       run: sudo apt-get install gcc-multilib g++-multilib
 
+    # 版本需与 pin 的 godot-cpp tools/android.py 的 ndk_version 一致。
     - name: (Android) Install dependencies
       if: inputs.platform == 'android'
       uses: nttld/setup-ndk@v1
       with:
-        ndk-version: r23c
+        ndk-version: r28b
         link-to-sdk: true
 
     - name: Setup build cache

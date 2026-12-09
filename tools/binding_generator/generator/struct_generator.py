@@ -14,6 +14,8 @@ from binding_generator.doc.doc_processor import (
 from binding_generator.models import Arg, Struct, StructField, VariantUnionInfo
 from binding_generator.utils.common import assert_condition, print_stack_and_exit
 from binding_generator.utils.naming import (
+    _FieldNaming,
+    _resolve_field_naming,
     convert_enum_type,
     convert_handle_class_name,
     convert_to_signal_name,
@@ -196,9 +198,30 @@ def _gen_struct(
     additional_methods_requirements: dict[str, bool] = struct2additional_method_requirements[struct_type]
     typename: str = convert_to_struct_class(struct_type)
 
+    # 先算基类，字段名要据此规避基类成员。
+    base_class: str = ""
+    if is_integrated_platform_init_option_type(struct_type):
+        base_class = "EOSIntegratedPlatformInitOptions"
+    elif is_callback_info_type(struct_type):
+        base_class = "EOSCallbackInfo"
+    elif struct_type.endswith("Options"):
+        base_class = "EOSOptions"
+    else:
+        base_class = "EOSStruct"
+
+    # 字段名 → 对外名字。set_from_eos / set_to_eos 复用此表。
+    used_field_names: set[str] = set()
+    field_name_map: dict[str, _FieldNaming] = {}
+    for f in fields.keys():
+        naming: _FieldNaming = _resolve_field_naming(to_snake_case(f), base_class, used_field_names)
+        used_field_names.add(naming.member)
+        used_field_names.add(naming.prop)
+        field_name_map[f] = naming
+
     for field in fields.keys():
         type: str = fields[field].type
-        snake_field_name: str = to_snake_case(field)
+        naming: _FieldNaming = field_name_map[field]
+        snake_field_name: str = naming.member
         decayed_type: str = decay_eos_type(type)
         remapped_type: str = ""
 
@@ -237,10 +260,16 @@ def _gen_struct(
                 )
             continue
         elif remapped_type == "bool":
-            bind_lines.append(f"\t_BIND_PROP_BOOL({snake_field_name})")
+            bind_lines.append(
+                f"\t_BIND_PROP_BOOL_NAMED({snake_field_name}, {naming.prop}, {naming.getter}, {naming.setter})"
+            )
             member_lines.append(f"\tbool {snake_field_name}{{}};")
-            setget_declare_lines.append(f"\t_DECLARE_SETGET_BOOL({snake_field_name})")
-            setget_define_lines.append(f"_DEFINE_SETGET_BOOL({typename}, {snake_field_name})")
+            setget_declare_lines.append(
+                f"\t_DECLARE_SETGET_BOOL_NAMED({snake_field_name}, {naming.getter}, {naming.setter})"
+            )
+            setget_define_lines.append(
+                f"_DEFINE_SETGET_BOOL_NAMED({typename}, {snake_field_name}, {naming.getter}, {naming.setter})"
+            )
         elif is_socket_id_type(decayed_type, field):
             bind_lines.append(f"\t_BIND_PROP_STR({snake_field_name})")
             setget_declare_lines.append(f"\t_DECLARE_SETGET_STR({snake_field_name})")
@@ -259,7 +288,7 @@ def _gen_struct(
             else:
                 setget_define_lines.append(f"_DEFINE_SETGET_STR_SOCKET_NAME({typename}, {snake_field_name})")
         elif is_str_arr_type(type, field):
-            bind_lines.append(f"\t_BIND_PROP_STR_ARR({to_snake_case(field)})")
+            bind_lines.append(f"\t_BIND_PROP_STR_ARR({snake_field_name})")
             member_lines.append(f"\tLocalVector<CharString> {snake_field_name};")
             setget_declare_lines.append(f"\t_DECLARE_SETGET_STR_ARR({snake_field_name})")
             setget_define_lines.append(f"_DEFINE_SETGET_STR_ARR({typename}, {snake_field_name})")
@@ -390,17 +419,6 @@ def _gen_struct(
         bind_lines.append(f'\tClassDB::bind_static_method(get_class_static(), D_METHOD("make", "key", "value"), &{typename}::make);')
 
     lines: list[str] = [""]
-    base_class: str = ""
-    if is_integrated_platform_init_option_type(struct_type):
-        # 特例
-        base_class = "EOSIntegratedPlatformInitOptions"
-    elif is_callback_info_type(struct_type):
-        base_class = "EOSCallbackInfo"
-    elif struct_type.endswith("Options"):
-        base_class = "EOSOptions"
-    else:
-        # 其他嵌套于 Options 或 CallbackInfo 中的结构体
-        base_class = "EOSStruct"
     lines.append(f"class {typename} : public {base_class} {{")
     lines.append(f"\tGDCLASS({typename}, {base_class})")
     lines.append("")
@@ -448,7 +466,7 @@ def _gen_struct(
         for field in fields.keys():
             field_type: str = fields[field].type
             decayed_field_type: str = decay_eos_type(field_type)
-            snake_case_field: str = to_snake_case(field)
+            snake_case_field: str = field_name_map[field].member
             if is_internal_platform_specific_field(field) or fields[field].deprecated:
                 continue
             if field in count_and_variant_type_fields:
@@ -520,7 +538,7 @@ def _gen_struct(
         for field in fields.keys():
             field_type = fields[field].type
             decayed_field_type: str = decay_eos_type(field_type)
-            snake_field_name: str = to_snake_case(field)
+            snake_field_name: str = field_name_map[field].member
             if is_internal_platform_specific_field(field) or fields[field].deprecated:
                 continue
             if field in count_and_variant_type_fields:
@@ -624,7 +642,7 @@ def _gen_struct(
                     else:
                         print_stack_and_exit(f"[struct_generator] 不支持的回调字段类型: '{field_type}'")
                 else:
-                    r_structs_cpp.append(f"\t_TO_EOS_FIELD(p_data.{field.split('[')[0]}, {to_snake_case(field)});")
+                    r_structs_cpp.append(f"\t_TO_EOS_FIELD(p_data.{field.split('[')[0]}, {snake_field_name});")
         r_structs_cpp.append("}")
     if is_integrated_platform_init_option_type(struct_type):
         r_structs_cpp.append(f"void *{typename}::to_eos_ptr() {{")

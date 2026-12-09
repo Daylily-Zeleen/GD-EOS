@@ -18,6 +18,7 @@ from binding_generator.doc.doc_processor import (
 from binding_generator.generator.packed_result_generator import gen_packed_result_type
 from binding_generator.models import Arg, Callback, Handle, Method, StructField
 from binding_generator.utils.naming import (
+    _resolve_field_naming,
     convert_constant_as_method_name,
     convert_constant_name,
     convert_enum_type,
@@ -1511,11 +1512,22 @@ def _make_packed_result(
     body_lines: list[str] = []
     acl_indents: str = "\t\t" if (has_result_code and pack_result) else "\t"
     i: int = begin_idx
+    # 与 packed_result_generator 同规则，否则 ret->成员 对不上声明。
+    used_packed_names: set[str] = set()
+    packed_name_cache: dict[str, str] = {}
+    for a in args:
+        naming = _resolve_field_naming(
+            to_snake_case(strip_out_param_prefix(a.name)), "EOSPackedResult", used_packed_names
+        )
+        packed_name_cache[a.name] = naming.member
+        used_packed_names.add(naming.member)
+        used_packed_names.add(naming.prop)
+
     while i < len(args):
         arg_name: str = args[i].name
         arg_type: str = args[i].type
         decayed_type: str = decay_eos_type(arg_type)
-        snake_name: str = to_snake_case(strip_out_param_prefix(arg_name))
+        snake_name: str = packed_name_cache[arg_name]
 
         if is_handle_arr_type(arg_type, arg_name):
             print_stack_and_exit(f"[handle_generator] 不支持的句柄数组输出参数: 方法 '{method_name}', 类型 '{arg_type}'")
