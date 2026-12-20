@@ -42,7 +42,7 @@ runs:
         @powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))" && SET "PATH=%PATH%;%ALLUSERSPROFILE%\chocolatey\bin"
         choco install wget
         wget https://github.com/godotengine/godot-builds/releases/download/${{ inputs.godot_branch_for_generate_documents }}/Godot_v${{ inputs.godot_branch_for_generate_documents }}_${{ inputs.godot_editor_suffix }}.zip -O Godot.zip
-        unzip -a Godot.zip
+        powershell -NoProfile -Command "Expand-Archive -Path Godot.zip -DestinationPath . -Force"
         echo "GODOT=$(pwd)/Godot_v${{ inputs.godot_branch_for_generate_documents }}_${{ inputs.godot_editor_suffix }}" >> $GITHUB_ENV
 
     - name: (Macos) Download Godot
