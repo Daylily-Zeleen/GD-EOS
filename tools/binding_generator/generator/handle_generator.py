@@ -402,7 +402,11 @@ def gen_handle(
             continue
         if callback == "EOS_LogMessageFunc":
             continue
-        if callback in need_signal_callback_list:
+        # 无方法可提供回调的句柄（文件传输请求）按自带 callbacks 补全信号；
+        # 否则会与 EOSNotification 接管的 AddNotify 信号重复。
+        if callback in need_signal_callback_list or (
+            not need_signal_callback_list and callback in infos.callbacks
+        ):
             method_name: str = callback_to_method.get(callback, "")
             _gen_callback(callback, handle_name, method_name, r_cpp_lines, True, emit_param=False)
     if len(infos.enums):
