@@ -100,6 +100,7 @@ void EOSPacketPeerMediator::_on_process_frame() {
             result = EOS_P2P_ReceivePacket(EOSP2P::get_singleton()->get_handle(), &receive_packet_options, &remote_user, &socket, &channel, packet_data.ptrw(), &buffer_size);
             String socket_name = socket.SocketName;
 
+            DEV_ASSERT(buffer_size == max_packet_size);
             ERR_FAIL_COND_MSG(result == EOS_EResult::EOS_InvalidParameters, "Failed to get packet! Invalid parameters.");
             ERR_FAIL_COND_MSG(result == EOS_EResult::EOS_NotFound, "Failed to get packet! Packet is too large. This should not have happened.");
 
