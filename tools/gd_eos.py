@@ -67,6 +67,14 @@ def options(opts, _env):
             default=False,
         )
     )
+    opts.Add(
+        BoolVariable(
+            key="reuse_eos_struct",
+            help="If true, define REUSE_EOS_STRUCT_ENABLED and let EOSStruct::create<T>() recycle instances "
+            "returned by EOS APIs instead of allocating a new one each time.",
+            default=False,
+        )
+    )
 
 
 def get_sdk_version() -> tuple[int, int, int, int]:
